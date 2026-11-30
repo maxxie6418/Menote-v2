@@ -5,10 +5,12 @@ ENV PNPM_HOME=/pnpm
 RUN npm install --global pnpm@11.9.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY src/shared/package.json ./src/shared/
+COPY src/core/package.json ./src/core/
 COPY src/web/package.json ./src/web/
 COPY src/worker/package.json ./src/worker/
 RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile --fetch-timeout=600000
 COPY src/shared ./src/shared
+COPY src/core ./src/core
 COPY src/web ./src/web
 COPY src/worker ./src/worker
 ARG MENOTE_BUILD_COMMIT

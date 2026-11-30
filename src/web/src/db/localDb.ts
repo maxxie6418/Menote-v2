@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import { contentSchema } from "@menote/shared";
 import type { Item, KeyWrap, MemoComment, TopicNode, UserSetting } from "@menote/shared";
 import type { OutboxOperation } from "@menote/shared";
 
@@ -77,6 +78,10 @@ export interface RecoveryRow {
   updatedAt: number;
 }
 
+function dexieContentStore({ key, indexes }: (typeof contentSchema)[keyof typeof contentSchema]): string {
+  return [key, ...indexes.map(columns => columns.length === 1 ? columns[0] : `[${columns.join("+")}]`)].join(", ");
+}
+
 /** E1 表集；版本历史（G8）与同步游标推进（G6）随对应工作项扩展。 */
 class MenoteLocalDb extends Dexie {
   topics!: Table<TopicNode, string>;
@@ -137,8 +142,8 @@ class MenoteLocalDb extends Dexie {
       meta: "key",
     });
     this.version(5).stores({
-      topics: "id, userId, parentId, [userId+deletedAt]",
-      items: "id, userId, topicId, groupId, [userId+type], [userId+deletedAt], updatedAt",
+      topics: dexieContentStore(contentSchema.topics),
+      items: dexieContentStore(contentSchema.items),
       memoComments: "id, userId, memoId, [userId+memoId+createdAt], [userId+deletedAt]",
       settings: "[userId+key], userId",
       outbox: "++seq, userId, entityId, nextRetryAt",

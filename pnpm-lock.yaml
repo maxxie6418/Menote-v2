@@ -12,6 +12,8 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  src/core: {}
+
   src/shared: {}
 
   src/web:
@@ -22,6 +24,9 @@ importers:
       '@fontsource/noto-sans-sc':
         specifier: ^5.3.1
         version: 5.3.1
+      '@menote/core':
+        specifier: workspace:*
+        version: link:../core
       '@menote/shared':
         specifier: workspace:*
         version: link:../shared

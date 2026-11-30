@@ -10,6 +10,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
+    "@menote/core": "workspace:*",
     "@base-ui/react": "^1.9.0",
     "@fontsource/noto-sans-sc": "^5.3.1",
     "@menote/shared": "workspace:*",

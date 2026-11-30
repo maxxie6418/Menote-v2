@@ -1,4 +1,5 @@
 import type { Item, MemoComment, SyncOperationResult, SyncPage, TopicNode } from "@menote/shared";
+import { pullPages } from "@menote/core";
 import { localDb, getMeta, setMeta, type OutboxRow } from "../db/localDb";
 import type { KeyWrap } from "@menote/shared";
 import { bulkPutItems } from "../db/itemsRepo";
@@ -389,11 +390,11 @@ async function pullUpdates(userId: string): Promise<void> {
   // 本地仍有待推操作的条目不覆盖（G2 §4 同款保护）：拉取拿服务端版本回写会把还没上传的正文
   // 与版本号一起退回去，下一轮推送就带着过期版本号去撞前置条件——冲突副本反复出现的第二条来源。
   const keep = await pendingEntityIds(userId);
-  let cursor = String((await getMeta<number | string>(SYNC_CURSOR_KEY)) ?? 0);
+  const initialCursor = String((await getMeta<number | string>(SYNC_CURSOR_KEY)) ?? 0);
   const seenItems = new Set<string>();
   let seenTopics: Set<string> | null = null;
   let seenComments: Set<string> | null = null;
-  for (let page = 0; page < PULL_MAX_PAGES; page += 1) {
+  async function readPage(cursor: string): Promise<Partial<SyncPage>> {
     const pullStartedAt = Date.now();
     const response = await fetch(`/api/sync/pull?cursor=${encodeURIComponent(cursor)}`, { cache: "no-store" });
     if (!response.ok) {
@@ -402,11 +403,8 @@ async function pullUpdates(userId: string): Promise<void> {
     }
     const body: unknown = await response.json();
     if (typeof body !== "object" || body === null) throw new Error("pull_shape");
-    const { items, topics, memoComments, tombstones, nextCursor, hasMore, fullResync } = body as {
-      items?: Item[]; topics?: TopicNode[]; memoComments?: MemoComment[]; tombstones?: { id: string; entity: "item" | "topic" | "memo_comment" }[];
-      settings?: import("@menote/shared").UserSetting[];
-      nextCursor?: unknown; hasMore?: boolean; fullResync?: boolean;
-    };
+    const page = body as Partial<SyncPage>;
+    const { items, topics, memoComments, tombstones, nextCursor, fullResync } = page;
     const cursorNumber = numericCursor(cursor, 0);
     recordSyncDiagnostic(userId, {
       category: "pull", event: fullResync ? "full_resync_page_received" : "pull_page_received", cursor: cursorNumber,
@@ -414,48 +412,49 @@ async function pullUpdates(userId: string): Promise<void> {
       count: (items?.length ?? 0) + (topics?.length ?? 0) + (memoComments?.length ?? 0) + (tombstones?.length ?? 0),
       durationMs: Date.now() - pullStartedAt,
     });
-    if (fullResync) {
-      for (const item of items ?? []) seenItems.add(item.id);
-      if (seenTopics === null) {
-        seenTopics = new Set((topics ?? []).map((topic) => topic.id));
-        seenComments = new Set((memoComments ?? []).map((comment) => comment.id));
-      }
-    }
-    // 落库顺序：先墓碑、再条目/主题（G2 §4）。待推条目跳过回写，等推送成功后由下一轮拉取收敛。
-    // 全量重同步不在中途删本地：快照收齐后再按差集删除，中断不会只剩最早一页。
-    if (!fullResync) {
-      for (const tombstone of tombstones ?? []) {
-        await applyTombstone({ entityId: tombstone.id, entity: tombstone.entity });
-      }
-    }
-    await applyPulledRecords(userId, body as Partial<SyncPage>);
-    if (memoComments && memoComments.length > 0) await bulkPutMemoComments(memoComments);
-    // 全量重同步只在第一页带设置；后续页是空数组，不能再走「无远端记录则导入旧偏好」。
-    if (!fullResync || page === 0) {
-      const settings = (body as { settings?: import("@menote/shared").UserSetting[] }).settings ?? [];
-      await applyPulledSettings(userId, settings);
-      await applyPulledWorkspaceSettings(userId, settings);
-      await applyPulledAiSettings(userId, settings);
-      await applyPulledRaindropSettings(userId, settings);
-      await applyPulledPropertyTemplates(userId, settings);
-      await applyPulledTableViewSettings(userId, settings);
-      await applyPulledAttachmentPolicy(userId, settings);
-    }
-    const next = String(nextCursor ?? cursor);
-    if (fullResync) {
-      if (!hasMore) {
-        await reconcileFullSnapshot(userId, keep, seenItems, seenTopics ?? new Set(), seenComments ?? new Set());
-        await setMeta(SYNC_CURSOR_KEY, numericCursor(next, 0));
-        return;
-      }
-      cursor = next;
-      continue;
-    }
-    await setMeta(SYNC_CURSOR_KEY, numericCursor(next, cursorNumber));
-    if (!hasMore) return;
-    cursor = next;
+    return page;
   }
-  if (seenTopics) throw new Error("full_resync_incomplete");
+  await pullPages({
+    cursor: initialCursor, maxPages: PULL_MAX_PAGES, readPage,
+    async applyPage(body, { cursor, next, first, last, snapshot }) {
+      const { items, topics, memoComments, tombstones } = body;
+      if (snapshot) {
+        for (const item of items ?? []) seenItems.add(item.id);
+        if (seenTopics === null) {
+          seenTopics = new Set((topics ?? []).map((topic) => topic.id));
+          seenComments = new Set((memoComments ?? []).map((comment) => comment.id));
+        }
+      }
+      // 落库顺序：先墓碑、再条目/主题（G2 §4）。待推条目跳过回写，等推送成功后由下一轮拉取收敛。
+      // 全量重同步不在中途删本地：快照收齐后再按差集删除，中断不会只剩最早一页。
+      if (!snapshot) {
+        for (const tombstone of tombstones ?? []) {
+          await applyTombstone({ entityId: tombstone.id, entity: tombstone.entity });
+        }
+      }
+      await applyPulledRecords(userId, body);
+      if (memoComments && memoComments.length > 0) await bulkPutMemoComments(memoComments);
+      // 全量重同步只在第一页带设置；后续页是空数组，不能再走「无远端记录则导入旧偏好」。
+      if (!snapshot || first) {
+        const settings = body.settings ?? [];
+        await applyPulledSettings(userId, settings);
+        await applyPulledWorkspaceSettings(userId, settings);
+        await applyPulledAiSettings(userId, settings);
+        await applyPulledRaindropSettings(userId, settings);
+        await applyPulledPropertyTemplates(userId, settings);
+        await applyPulledTableViewSettings(userId, settings);
+        await applyPulledAttachmentPolicy(userId, settings);
+      }
+      if (snapshot) {
+        if (last) {
+          await reconcileFullSnapshot(userId, keep, seenItems, seenTopics ?? new Set(), seenComments ?? new Set());
+          await setMeta(SYNC_CURSOR_KEY, numericCursor(next, 0));
+        }
+      } else {
+        await setMeta(SYNC_CURSOR_KEY, numericCursor(next, numericCursor(cursor, 0)));
+      }
+    },
+  });
 }
 
 /** 单轮同步；由调度器（主锁持有者）调用。 */

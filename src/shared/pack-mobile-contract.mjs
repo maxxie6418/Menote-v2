@@ -7,16 +7,22 @@ const destination = resolve(process.argv[2] ?? ".");
 mkdirSync(destination, { recursive: true });
 const source = mkdtempSync(join(tmpdir(), "menote-mobile-contract-"));
 try {
-  for (const file of ["auth.ts", "mobile.ts"]) {
-    copyFileSync(new URL(`src/contracts/${file}`, import.meta.url), join(source, file));
+  const files = [
+    "contracts/auth.ts", "contracts/mobile.ts", "contracts/sync.ts",
+    "types/item.ts", "types/identity.ts", "types/settings.ts", "storage/contentSchema.ts",
+  ];
+  for (const file of files) {
+    const target = join(source, file);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(new URL(`src/${file}`, import.meta.url), target);
   }
   writeFileSync(join(source, "package.json"), JSON.stringify({
     name: "@menote/mobile-contract",
-    version: "1.0.0",
+    version: "1.1.0",
     type: "module",
-    main: "./mobile.ts",
-    types: "./mobile.ts",
-    files: ["auth.ts", "mobile.ts"],
+    main: "./contracts/mobile.ts",
+    types: "./contracts/mobile.ts",
+    files,
   }));
   const args = ["pack", "--ignore-scripts", "--pack-destination", destination];
   const windows = process.platform === "win32";

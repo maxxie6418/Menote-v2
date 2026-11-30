@@ -160,6 +160,50 @@ test("Docker HTTP serves the Web app and preserves session and API guards", asyn
     assert.equal((await capture(auth)).status, 401);
   });
 
+  await t.test("the mobile workspace reuses account-scoped pull with a separately authorized session", async () => {
+    const pull = (headers, cursor = "0") => fetch(url + "/api/mobile/v1/workspace/pull?cursor=" + cursor, { headers });
+    const login = async (workspace) => {
+      const response = await fetch(url + "/api/mobile/v1/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...JSON.parse(credentials), workspace }),
+      });
+      assert.equal(response.status, 200);
+      return { Authorization: "Bearer " + (await response.json()).token };
+    };
+    assert.equal((await pull({ Cookie: cookie })).status, 401);
+    const captureOnly = await login(undefined);
+    assert.equal((await pull(captureOnly)).status, 403);
+    const auth = await login(true);
+    assert.equal((await pull(auth, "invalid")).status, 400);
+
+    const ownTopic = crypto.randomUUID();
+    const foreignTopic = crypto.randomUUID();
+    const otherId = crypto.randomUUID();
+    await db.batch([
+      db.prepare("INSERT INTO users (id, username, role, created_at) VALUES (?, ?, 'member', ?)")
+        .bind(otherId, "mobile-other", Date.now()),
+      db.prepare("INSERT INTO topic_nodes (id, user_id, name, depth) VALUES (?, ?, 'Other topic', 0)").bind(foreignTopic, otherId),
+      db.prepare("INSERT INTO topic_nodes (id, user_id, name, depth) VALUES (?, ?, 'Own topic', 0)").bind(ownTopic, user.id),
+      db.prepare("INSERT INTO sync_log (user_id, entity, entity_id, op, created_at) VALUES (?, 'topic', ?, 'upsert', ?)")
+        .bind(otherId, foreignTopic, Date.now()),
+      db.prepare("INSERT INTO sync_log (user_id, entity, entity_id, op, created_at) VALUES (?, 'topic', ?, 'upsert', ?)")
+        .bind(user.id, ownTopic, Date.now()),
+    ]);
+    const response = await pull(auth);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const page = await response.json();
+    assert.ok(page.items.some(item => item.id === noteId));
+    assert.deepEqual(page.topics.map(topic => topic.id), [ownTopic]);
+    assert.equal("settings" in page, false);
+    assert.equal("wraps" in page, false);
+    const next = await (await pull(auth, page.nextCursor)).json();
+    assert.deepEqual(next.items, []);
+    assert.deepEqual(next.topics, []);
+    assert.equal((await fetch(url + "/api/mobile/v1/logout", { method: "POST", headers: auth })).status, 204);
+    assert.equal((await pull(auth)).status, 401);
+  });
+
   await t.test("scheduled S3 and WebDAV snapshots include all account data", async () => {
     const originalFetch = globalThis.fetch;
     const files = new Map();

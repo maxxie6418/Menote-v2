@@ -1,10 +1,10 @@
 import {
   MOBILE_CAPTURE_MAX_CHARS,
-  type Item, type MobileCaptureRequest, type MobileCaptureResult, type MobileLoginResult,
+  type Item, type MobileCaptureRequest, type MobileCaptureResult,
 } from "@menote/shared";
 import { z } from "zod";
-import { deleteMobileSession, readMobileUserId, storeMobileSession } from "../db/mobileSessions";
-import { AuthError, SESSION_TTL_MS, authenticateLogin, newSessionToken, parseCredentials, sessionStorageId } from "./authService";
+import { AuthError, sessionStorageId } from "./authService";
+import { requireMobileUser } from "./mobileSessionService";
 import { insertServerItem } from "./syncService";
 
 const captureSchema: z.ZodType<MobileCaptureRequest> = z.object({
@@ -12,30 +12,6 @@ const captureSchema: z.ZodType<MobileCaptureRequest> = z.object({
   text: z.string().trim().min(1).max(MOBILE_CAPTURE_MAX_CHARS).refine(value => !value.includes("\0")),
   capturedAt: z.number().int().min(0).max(8_640_000_000_000_000),
 });
-
-export async function loginMobile(env: Env, body: unknown, now: number): Promise<MobileLoginResult> {
-  const user = await authenticateLogin(env, parseCredentials(body), now);
-  const token = newSessionToken();
-  const expiresAt = now + SESSION_TTL_MS;
-  await storeMobileSession(env.DB, await sessionStorageId(token), user.id, expiresAt, now);
-  return { user, token, expiresAt };
-}
-
-function bearerToken(header: string | undefined): string {
-  const token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(header ?? "")?.[1];
-  if (!token) throw new AuthError(401, "unauthorized");
-  return token;
-}
-
-export async function logoutMobile(db: SqlDatabase, header: string | undefined): Promise<void> {
-  await deleteMobileSession(db, await sessionStorageId(bearerToken(header)));
-}
-
-async function mobileUserId(db: SqlDatabase, header: string | undefined, now: number): Promise<string> {
-  const userId = await readMobileUserId(db, await sessionStorageId(bearerToken(header)), now);
-  if (!userId) throw new AuthError(401, "unauthorized");
-  return userId;
-}
 
 function sharedUrl(text: string): URL | undefined {
   if (/\s/.test(text)) return;
@@ -57,7 +33,7 @@ function noteMarkdown(input: MobileCaptureRequest, title: string, url: URL | und
 export async function captureMobile(
   db: SqlDatabase, header: string | undefined, body: unknown, now: number,
 ): Promise<MobileCaptureResult> {
-  const userId = await mobileUserId(db, header, now);
+  const userId = await requireMobileUser(db, header, now, "capture");
   const parsed = captureSchema.safeParse(body);
   if (!parsed.success) throw new AuthError(400, "invalid_capture");
   const input = parsed.data;

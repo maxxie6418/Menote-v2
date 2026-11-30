@@ -42,6 +42,7 @@ import attachmentObjectLifecycle from "./0040_attachment_object_lifecycle.sql";
 import recoveryCodeRotation from "./0041_recovery_code_rotation.sql";
 import memory from "./0042_memory.sql";
 import mobileSessions from "./0043_mobile_sessions.sql";
+import mobileWorkspaceScope from "./0044_mobile_workspace_scope.sql";
 
 // Published migrations must never be edited: append a new version instead.
 export const migrations = [
@@ -88,4 +89,5 @@ export const migrations = [
   { version: 41, name: "0041_recovery_code_rotation", statements: [recoveryCodeRotation] },
   { version: 42, name: "0042_memory", statements: [memory] },
   { version: 43, name: "0043_mobile_sessions", statements: [mobileSessions] },
+  { version: 44, name: "0044_mobile_workspace_scope", statements: [mobileWorkspaceScope] },
 ] as const satisfies readonly SchemaMigration[];

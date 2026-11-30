@@ -1,0 +1,9 @@
+{
+  "name": "@menote/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/pullPages.ts" },
+  "files": ["src"],
+  "scripts": { "typecheck": "tsc --noEmit", "test": "node --test test/*.test.mjs" }
+}
