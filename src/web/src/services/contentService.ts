@@ -1,5 +1,5 @@
 import type { Item, MemoQuote, TopicNode } from "@menote/shared";
-import { appendTags, extractTags, isMemoryMarkdown, MEMORY_FIELDS, MEMORY_SYSTEM_COLUMNS } from "@menote/shared";
+import { appendTags, extractTags, isMemoryMarkdown, MEMORY_FIELDS, MEMORY_SYSTEM_COLUMNS, nextUntitledNoteTitle } from "@menote/shared";
 import { localDb } from "../db/localDb";
 import { notifyLocalChange } from "../lib/broadcast";
 import { newId, sha256Hex } from "../lib/hash";
@@ -135,11 +135,7 @@ export async function createNote(
 /** 手动新建默认标题按用户现有条目编号，避免连续创建出相同的“无标题”。 */
 async function nextUntitledTitle(userId: string): Promise<string> {
   const items = await localDb.items.where("userId").equals(userId).toArray();
-  const existing = new Set(items.filter((item) => item.type !== "memo").map((item) => item.title).filter((title): title is string => title !== null));
-  if (!existing.has("无标题")) return "无标题";
-  let suffix = 2;
-  while (existing.has(`无标题 ${suffix}`)) suffix += 1;
-  return `无标题 ${suffix}`;
+  return nextUntitledNoteTitle(items.filter(item => item.type !== "memo").map(item => item.title));
 }
 
 export async function createMemo(userId: string, markdown: string, tags: string[] = [], memoQuote?: MemoQuote): Promise<Item> {

@@ -9,7 +9,7 @@ const source = mkdtempSync(join(tmpdir(), "menote-mobile-contract-"));
 try {
   const files = [
     "contracts/auth.ts", "contracts/mobile.ts", "contracts/sync.ts",
-    "types/item.ts", "types/identity.ts", "types/settings.ts", "storage/contentSchema.ts",
+    "types/item.ts", "types/identity.ts", "types/settings.ts", "storage/contentSchema.ts", "memoTags.ts", "itemTitle.ts",
   ];
   for (const file of files) {
     const target = join(source, file);
@@ -18,7 +18,7 @@ try {
   }
   writeFileSync(join(source, "package.json"), JSON.stringify({
     name: "@menote/mobile-contract",
-    version: "1.1.0",
+    version: "1.2.1",
     type: "module",
     main: "./contracts/mobile.ts",
     types: "./contracts/mobile.ts",

@@ -204,6 +204,38 @@ test("Docker HTTP serves the Web app and preserves session and API guards", asyn
     assert.equal((await pull(auth)).status, 401);
   });
 
+  await t.test("quick records require explicit write permission and retry without duplicating manual entries", async () => {
+    const loginMobile = async (write) => {
+      const result = await fetch(url + "/api/mobile/v1/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...JSON.parse(credentials), workspace: true, write }),
+      });
+      assert.equal(result.status, 200);
+      return { Authorization: "Bearer " + (await result.json()).token };
+    };
+    const create = (headers, record) => fetch(url + "/api/mobile/v1/workspace/create", {
+      method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(record),
+    });
+    const memo = { operationId: crypto.randomUUID(), kind: "memo", title: null, markdown: "Offline #quick-test", createdAt: Date.now() };
+    const note = { operationId: crypto.randomUUID(), kind: "note", title: "Quick note", markdown: "A draft body.", createdAt: Date.now() };
+    assert.equal((await create({ Cookie: cookie, Origin: origin }, memo)).status, 401);
+    assert.equal((await create(await loginMobile(false), memo)).status, 403);
+    const auth = await loginMobile(true);
+    assert.equal((await create(auth, { ...note, title: "无标题", markdown: " " })).status, 400);
+    const deliveries = await Promise.all([create(auth, memo), create(auth, memo), create(auth, note)]);
+    assert.deepEqual(deliveries.map(response => response.status).sort(), [200, 201, 201]);
+    const page = await (await fetch(url + "/api/mobile/v1/workspace/pull", { headers: auth })).json();
+    const records = page.items.filter(item => item.id === memo.operationId || item.id === note.operationId);
+    assert.equal(records.length, 2);
+    assert.deepEqual(records.find(item => item.id === memo.operationId).tags, ["quick-test"]);
+    assert.equal(records.find(item => item.id === note.operationId).content.markdown, note.markdown);
+    for (const item of records) {
+      assert.equal(item.userId, user.id);
+      assert.equal(item.source, "manual");
+      assert.equal(item.topicId, null);
+    }
+  });
+
   await t.test("scheduled S3 and WebDAV snapshots include all account data", async () => {
     const originalFetch = globalThis.fetch;
     const files = new Map();

@@ -187,6 +187,8 @@ FR-EXT-4 的 Expo 工程位于 `Menote-clients/mobile/`，使用独立版本的�
 
 TP13 按 C 方案登记 `src/core` 与 `src/shared/src/storage/contentSchema.ts`。核心包接收读取与落库回调，负责分页推进、游标循环判定及完整快照结束条件。条目和主题的本地数据定义由 Web 的 Dexie 适配器和移动端 SQLite 适配器共用，历史迁移与物理存储由各端管理。移动读取经 `routes/mobile.ts`、`services/mobileWorkspaceService.ts` 复用同步服务，认证由 `services/mobileSessionService.ts` 管理。
 
+Android 快捷操作由客户端仓的 Expo 配置插件生成，在应用内由 quickAction 模块路由到记录面板。快速记录经客户端服务及 SQLite 写入本地条目和待传操作。服务端移动写入沿用 mobileWorkspaceService、移动会话权限与条目同步事务。
+
 | 实体 | 关键字段（摘要） | 对应需求 |
 | --- | --- | --- |
 | User | id、username、role(owner/member)、createdAt | FR-USR |

@@ -11,6 +11,8 @@ export {
   MOBILE_API, MOBILE_CAPTURE_MAX_CHARS,
   type MobileApiInfo, type MobileCaptureRequest, type MobileCaptureResult, type MobileLoginResult,
   type MobileCredentialsInput, type MobileWorkspacePage,
+  MOBILE_RECORD_MAX_CHARS, MOBILE_RECORD_TITLE_MAX_CHARS, mobileRecordItem,
+  type MobileRecordKind, type MobileRecordRequest,
 } from "./contracts/mobile";
 export { contentSchema } from "./storage/contentSchema";
 export { DEFAULT_MONITOR_PREFERENCES } from "./contracts/monitor";
@@ -46,6 +48,7 @@ export type { UserSetting, MonitorSample } from "./types/settings";
 export { isClipTemplateV1 } from "./types/clipTemplate";
 export type { ClipTemplateV1, ClipTemplateField, StoredClipTemplate } from "./types/clipTemplate";
 export { resolveItemId } from "./itemId";
+export { nextUntitledNoteTitle } from "./itemTitle";
 export type { McpItemSummary, McpItemQuery, McpCreateItemRequest } from "./contracts/mcpAgent";
 export { extractTags, findMemoTagRanges, appendTags, toggleTagInText, removeTagFromText, renameTagInText, setTagsInText } from "./memoTags";
 export { bytesToBase64, base64ToBytes, asBytes, encodeBackupRow, decodeBackupRow, wrapFieldToBase64 } from "./bytes";

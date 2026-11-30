@@ -1,11 +1,11 @@
-import { MOBILE_API, MOBILE_CAPTURE_MAX_CHARS, type MobileApiInfo } from "@menote/shared";
+import { MOBILE_API, MOBILE_CAPTURE_MAX_CHARS, MOBILE_RECORD_MAX_CHARS, MOBILE_RECORD_TITLE_MAX_CHARS, type MobileApiInfo } from "@menote/shared";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { sameOriginGuard, type AppEnv } from "../middleware/session";
 import { AuthError, ensureSchemaReady, pepperKeyMaterial } from "../services/authService";
 import { captureMobile } from "../services/mobileCaptureService";
 import { loginMobile, logoutMobile } from "../services/mobileSessionService";
-import { readMobileWorkspace } from "../services/mobileWorkspaceService";
+import { createMobileRecord, readMobileWorkspace } from "../services/mobileWorkspaceService";
 
 export const mobileRoutes = new Hono<AppEnv>();
 
@@ -34,6 +34,13 @@ mobileRoutes.post(MOBILE_API.logout, sameOriginGuard, mobileGuard(async (c) => {
 mobileRoutes.get(MOBILE_API.workspacePull, mobileGuard(async (c) => {
   return c.json(await readMobileWorkspace(c.env.DB, c.req.header("Authorization"), c.req.query("cursor") ?? "0", Date.now()));
 }));
+mobileRoutes.post(MOBILE_API.workspaceCreate, sameOriginGuard,
+  bodyLimit({ maxSize: (MOBILE_RECORD_MAX_CHARS + MOBILE_RECORD_TITLE_MAX_CHARS) * 6 + 1024 }),
+  mobileGuard(async (c) => {
+    const record = await createMobileRecord(c.env.DB, c.req.header("Authorization"), await c.req.json().catch(() => null), Date.now());
+    return c.json(record, record.result === "applied" ? 201 : 200);
+  }),
+);
 mobileRoutes.post(MOBILE_API.capture, sameOriginGuard, bodyLimit({ maxSize: MOBILE_CAPTURE_MAX_CHARS * 6 + 1024 }),
   mobileGuard(async (c) => {
     const result = await captureMobile(c.env.DB, c.req.header("Authorization"), await c.req.json().catch(() => null), Date.now());
