@@ -291,7 +291,11 @@ const memoTimeline = document.querySelector('.feed');
 const memoGallery = document.querySelector('.memo-gallery');
 document.querySelectorAll('[data-memo-view]').forEach(button => button.addEventListener('click', () => {
   const gallery = button.dataset.memoView === 'gallery';
-  document.querySelectorAll('[data-memo-view]').forEach(item => item.classList.toggle('is-on', item === button));
+  document.querySelectorAll('[data-memo-view]').forEach(item => {
+    const active = item.dataset.memoView === button.dataset.memoView;
+    item.classList.toggle('is-on', active);
+    item.setAttribute('aria-pressed', String(active));
+  });
   memoTimeline.hidden = gallery;
   memoGallery.hidden = !gallery;
   document.querySelector('.memo-todo-panel').hidden = gallery;
@@ -483,7 +487,7 @@ document.getElementById('btn-rail').addEventListener('click', () => {
 });
 
 /* 视图切换 */
-function setMode(mode) {
+function setMode(mode, focusHome = true) {
   document.querySelectorAll('.mode').forEach(el => {
     el.classList.toggle('is-on', el.dataset.mode === mode);
   });
@@ -498,7 +502,7 @@ function setMode(mode) {
   });
   syncPanel();
   balanceNote();
-  if (mode === 'home') {
+  if (mode === 'home' && focusHome) {
     const inp = document.getElementById('homeInput');
     if (inp) requestAnimationFrame(() => inp.focus({ preventScroll: true }));
   }
@@ -540,29 +544,6 @@ document.addEventListener('keydown', e => {
   if (map[e.key]) setMode(map[e.key]);
   if (e.key === 't' || e.key === 'T') toggleTheme();
 });
-
-/* 主页：投递槽只回执，不回显 */
-const homeInput = document.getElementById('homeInput');
-const homeToast = document.getElementById('homeToast');
-let toastTimer = null;
-
-function saveMemo() {
-  if (!homeInput) return;
-  if (!homeInput.value.trim()) { homeInput.focus({ preventScroll: true }); return; }
-  homeInput.value = '';
-  homeToast.classList.add('is-on');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => homeToast.classList.remove('is-on'), 3200);
-  homeInput.focus({ preventScroll: true });
-}
-
-if (homeInput) {
-  document.getElementById('homeSave').addEventListener('click', saveMemo);
-  homeInput.addEventListener('keydown', e => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); saveMemo(); }
-  });
-  homeInput.addEventListener('input', () => homeToast.classList.remove('is-on'));
-}
 
 
 /* 折叠态提示文案 + 清单悬停操作 */
@@ -610,7 +591,7 @@ if (hhToggle) {
 const params = new URLSearchParams(location.search);
 const initMode = ['home', 'memo', 'note', 'table', 'spec'].includes(params.get('v'))
   ? params.get('v') : 'home';
-setMode(initMode);
+setMode(initMode, params.get('review') !== '1');
 if (['light', 'dark'].includes(params.get('theme'))) root.dataset.theme = params.get('theme');
 if (['rail', 'bar'].includes(params.get('rail'))) setRail(params.get('rail'));
 if (params.get('props')) app.dataset.props = params.get('props');

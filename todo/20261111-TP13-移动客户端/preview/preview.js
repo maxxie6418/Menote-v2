@@ -92,13 +92,11 @@
     $('#notice').textContent = message;
     noticeTimer = setTimeout(() => { $('#notice').textContent = ''; }, 2400);
   }
-  function header() {
+  function header(name, meta, leading = '', tool = '') {
     const pending = queued().length;
-    return '<header class="app-head"><div class="brand"><img src="../../../src/web/public/icon.svg" alt="">Menote</div>' +
-      '<button class="sync-state" data-act="queue">' + icon('cloud') + (pending ? pending + ' 项待同步' : '已同步') + '</button></header>';
-  }
-  function heading(name, meta) {
-    return '<div class="page-heading"><h2>' + name + '</h2>' + (meta ? '<span>' + meta + '</span>' : '') + '</div>';
+    return '<header class="app-head"><div class="app-heading">' + leading + '<h2>' + esc(name) + '</h2>' +
+      '<small>' + esc(meta) + '</small></div><div class="app-tools">' + tool +
+      '<button class="sync-state" data-act="queue">' + icon('cloud') + (pending ? pending + ' 项待同步' : '已同步') + '</button></div></header>';
   }
   function listRow(item, preview = false) {
     const glyph = item.locked ? 'lock' : item.kind === 'memo' ? 'feather' : 'file';
@@ -113,7 +111,7 @@
     const covers = favorites.map(item => '<button class="book-card" data-entry="' + esc(item.id) + '"><span class="cover-paper" data-cover="' + item.cover +
       '" aria-hidden="true"></span><span class="book-caption"><small>' + esc(item.topic) + '</small><strong>' +
       esc(item.title) + '</strong></span></button>').join('');
-    return header() + '<div class="workspace">' + heading('工作台','12月2日 · 星期三') +
+    return header('工作台','12月2日 周三','<img class="app-mark" src="../../../src/web/public/icon.svg" alt="Menote">') + '<div class="workspace">' +
       '<section><div class="section-title"><h3>收藏</h3><span>' + favorites.length + ' 篇</span></div><div class="book-shelf">' + covers +
       '</div></section><section><div class="section-title"><h3>最近更新</h3><span>' + items.length + ' 条</span></div><div class="entries">' +
       items.map(item => listRow(item)).join('') + '</div></section></div>';
@@ -127,7 +125,9 @@
     const grouped = page === 'inbox' || page === 'drafts';
     const name = { notes:'笔记', memo:'Memo', inbox:'收件箱', drafts:'草稿箱' }[page];
     const visible = items.filter(item => grouped ? item.collection === page : isNotes ? item.kind === 'note' && (!topic || (!item.locked && item.topic === topic)) : item.kind === 'memo');
-    const backButton = '<button class="back-link" data-act="back">' + icon('arrow-left') + '首页</button>';
+    const backButton = '<button class="back-link" data-act="back" aria-label="返回首页">' + icon('arrow-left') + '</button>';
+    const filter = isNotes ? '<button class="topic-filter" data-act="topics" aria-label="选择主题，当前' + esc(topic || '全部主题') +
+      '"><span>' + esc(topic || '全部主题') + '</span>' + icon('chevron-down') + '</button>' : '';
     let body = '';
     if (page === 'memo') {
       let day = '';
@@ -144,8 +144,7 @@
     } else {
       body = '<div class="entries">' + visible.map(item => listRow(item,true)).join('') + '</div>';
     }
-    return header() + '<div class="workspace browse">' + (grouped ? backButton : '') + heading(name,visible.length + ' 条') +
-      (isNotes ? '<button class="topic-filter" data-act="topics">' + icon('folder') + esc(topic || '全部主题') + icon('chevron-down') + '</button>' : '') +
+    return header(name,visible.length + ' 条',grouped ? backButton : '',filter) + '<div class="workspace browse">' +
       (visible.length ? body : '<p class="empty">这里暂时没有条目。</p>') + '</div>';
   }
 
@@ -209,7 +208,7 @@
     sheet.setAttribute('aria-label', modal === 'compose' ? '快速记录' : '选择主题');
     setSaveState();
   }
-  const behind = [screen,$('#dock'),$('#tabbar'),$('.catalog'),$('.board-head')];
+  const behind = [screen,$('#dock'),$('#tabbar'),$('.catalog')];
   function openModal(id) {
     opener = document.activeElement;
     modal = id;
@@ -249,8 +248,9 @@
   }
   function toggleTheme() {
     document.documentElement.dataset.theme = theme() === 'dark' ? 'light' : 'dark';
-    if (page === 'profile') render();
-    else renderSpecs();
+    const profileSwitch = screen.querySelector('[role="switch"][data-act="theme"]');
+    if (profileSwitch) profileSwitch.setAttribute('aria-checked', String(theme() === 'dark'));
+    renderSpecs();
   }
   async function copyItem(id) {
     const item = queued().find(i => i.id === id);
@@ -314,8 +314,9 @@
     }
   });
   document.addEventListener('keydown', event => {
+    if ($('.board').hidden || !$('.board').contains(document.activeElement)) return;
     if (event.key === 'Escape' && (modal || history.length)) { event.preventDefault(); goBack(); }
-    if (!modal || event.key !== 'Tab') return;
+    if (!modal || !sheet.contains(document.activeElement) || event.key !== 'Tab') return;
     const focusable = [...sheet.querySelectorAll('button:not([disabled]),input,textarea')].filter(el => el.offsetWidth);
     const first = focusable[0], last = focusable.at(-1);
     if (event.shiftKey && (document.activeElement === first || document.activeElement === sheet)) { event.preventDefault(); last?.focus(); }

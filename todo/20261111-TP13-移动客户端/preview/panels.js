@@ -16,7 +16,7 @@
   function returnBar(text) {
     return `<header class="panel-return">
       <button class="iconbtn" data-act="back" aria-label="返回上一页">${icon("arrow-left")}</button>
-      <span>${esc(text)}</span>
+      <h1 class="panel-title">${esc(text)}</h1>
     </header>`;
   }
 
@@ -67,23 +67,21 @@
   }
 
   function reader(item) {
-    const title = esc(item.title || (item.kind === "memo" ? "随记" : "无标题"));
-    if (item.locked) return `${returnBar("阅读")}<article class="panel-page">
-      <h1 class="panel-title">${title}</h1>
+    const title = item.title || (item.kind === "memo" ? "随记" : "无标题");
+    if (item.locked) return `${returnBar(title)}<article class="panel-page">
       <div class="panel-empty">${icon("lock")}<strong>此篇已加密</strong>
         <p>请在支持解锁的客户端打开。</p></div>
     </article>`;
     const note = item.kind !== "memo";
+    const metadata = `<span class="panel-byline">${icon(note ? "file" : "feather")}
+      ${esc(item.topic || kindLabel(item))}<span class="panel-byline-time">${esc(stamp(item))}</span></span>`;
     const properties = note ? `<details class="panel-properties"><summary>
-        <span>${icon("layers")}属性</span>${icon("chevron-down")}</summary>
+        ${metadata}<span>属性${icon("chevron-down")}</span></summary>
         <dl>${item.topic ? `<dt>主题</dt><dd>${esc(item.topic)}</dd>` : ""}
           <dt>更新时间</dt><dd>${esc(stamp(item))}</dd>
           ${item.tags?.length ? `<dt>标签</dt><dd>${item.tags.map(esc).join(" · ")}</dd>` : ""}
-        </dl></details>` : "";
-    return `${returnBar(item.topic || kindLabel(item))}<article class="panel-page panel-reader">
-      <h1 class="panel-title">${title}</h1>
-      <p class="panel-byline">${icon(note ? "file" : "feather")}${kindLabel(item)}
-        <span class="panel-byline-time">${esc(stamp(item))}</span></p>${properties}
+        </dl></details>` : metadata;
+    return `${returnBar(title)}<article class="panel-page panel-reader">${properties}
       <div class="panel-prose">${readingBody(item.body, note)}</div>
     </article>`;
   }
@@ -93,11 +91,12 @@
     const shares = entries.filter(shared).length;
     const dark = document.documentElement.dataset.theme === "dark";
     return `<section class="panel-page">
-      <h1 class="panel-title">我的</h1>
-      <div class="panel-account"><span class="panel-tile">${icon("user")}</span>
-        <span class="panel-copy"><strong>示例账户</strong><small>menote.example</small></span>
-      </div>
-      <section class="panel-group"><h2 class="section-title">同步</h2>
+      <header class="panel-profile-head"><h1 class="panel-title">我的</h1>
+        <div class="panel-account"><span class="panel-tile">${icon("user")}</span>
+          <span class="panel-copy"><strong>示例账户</strong><small>menote.example</small></span>
+        </div>
+      </header>
+      <section class="panel-group" aria-label="同步">
         <button class="panel-row panel-status" data-act="queue">
           <span class="panel-tile">${icon("cloud")}</span><span class="panel-copy">
             <strong>同步队列</strong><small>系统分享 ${shares} 条 · 快速记录 ${entries.length - shares} 条</small>
@@ -136,8 +135,7 @@
       return group.length ? `<section class="panel-group"><h2 class="section-title">${label}</h2>
         <ul class="panel-queue-list">${group.map(queueRow).join("")}</ul></section>` : "";
     }).join("");
-    return `${returnBar("我的")}<section class="panel-page">
-      <h1 class="panel-title">同步队列</h1>
+    return `${returnBar("同步队列")}<section class="panel-page">
       ${sections || `<div class="panel-empty">${icon("check")}<strong>队列已清空</strong>
         <p>本机没有等待上传或确认的记录。</p></div>`}
     </section>`;
