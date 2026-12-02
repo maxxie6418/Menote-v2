@@ -1,0 +1,83 @@
+.device-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-8);
+  color: var(--app-fg-muted);
+  font-size: var(--app-font-small);
+  white-space: nowrap;
+}
+.device-picker select {
+  min-height: var(--app-mobile-touch-floor);
+  max-width: 100%;
+  padding-inline: var(--app-space-8);
+  color: var(--app-fg);
+  background: var(--app-surface);
+  border: var(--app-space-1) solid var(--app-border);
+  border-radius: var(--app-radius-lg);
+  font: inherit;
+  cursor: pointer;
+}
+.device-picker select:focus-visible {
+  outline: var(--app-space-2) solid var(--app-accent-fg);
+  outline-offset: var(--app-space-2);
+}
+[data-preview-mode="desktop"] .device-picker { display: none; }
+
+.stage {
+  min-width: 0;
+  row-gap: var(--app-space-14);
+}
+.device-fit {
+  position: relative;
+  width: var(--device-display-width);
+  height: var(--device-display-height);
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: var(--app-space-22);
+}
+.device-fit > .device {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--device-logical-width);
+  height: var(--device-logical-height);
+  transform: scale(var(--device-scale, 1));
+  transform-origin: left top;
+  border: 0;
+  box-shadow: 0 0 0 var(--device-edge) var(--device-outline), var(--frame-shadow);
+}
+.device-spec {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--app-space-12);
+  width: 100%;
+  margin: 0;
+  font-size: var(--app-font-small);
+  line-height: var(--app-leading-body);
+  text-align: center;
+  color: var(--app-fg-muted);
+}
+.device-spec a {
+  color: inherit;
+  text-underline-offset: var(--app-space-3);
+}
+
+@media (max-width: 43rem) {
+  .device-picker, .device-spec { display: none; }
+  .stage > .device-fit {
+    width: 100%;
+    height: calc(var(--device-live-height, 100dvh) - var(--review-header-height, 0px));
+    overflow: visible;
+  }
+  .device-fit > .device {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 100%;
+    padding-top: 0;
+    transform: none;
+    box-shadow: none;
+  }
+  .device-fit .sheet[data-type="note"],
+  .device-fit .sheet[data-type="topics"] { padding-top: 0; }
+}
