@@ -8,6 +8,7 @@
   const desktopUrl = new URL(source.href);
   const targetOrigin = location.protocol === 'file:' ? '*' : location.origin;
   const desktopViews = ['home','memo','note','table','spec'];
+  const mobileTabs = ['home','memo','notes','profile'];
   let requestedView;
 
   function updateAppearance() {
@@ -25,7 +26,7 @@
   }
 
   function showMode() {
-    const [requested, view] = location.hash.slice(1).split('/');
+    const [requested, view, companion] = location.hash.slice(1).split('/');
     const mode = modes.some(link => link.dataset.preview === requested)
       ? requested
       : (matchMedia('(min-width: 75rem)').matches ? 'compare' : 'mobile');
@@ -41,6 +42,8 @@
       if (requestedView) url.searchParams.set('v', requestedView);
       frame.src = url.href;
     } else if (frame.hasAttribute('src')) sendView();
+    const tab = mode === 'mobile' ? view : mode === 'compare' ? companion : null;
+    if (mobileTabs.includes(tab)) mobile.querySelector(`#tabbar [data-tab="${tab}"]`)?.click();
     for (const link of modes) {
       if (link.dataset.preview === mode) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');

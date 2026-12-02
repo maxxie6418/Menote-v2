@@ -10,7 +10,7 @@
     return element;
   };
   const items = [
-    { title:'本地优先的密钥分层', time:'20:18', topic:'技术', tags:'架构 加密', featured:true, original:true },
+    { title:'本地优先的密钥分层', time:'20:18', topic:'技术', tags:'架构 加密', featured:true, original:true, encrypted:true },
     { title:'Worker 分层约束', time:'18:42', topic:'技术', tags:'架构', body:'路由负责接收请求，业务规则集中在服务层，数据库操作统一由数据层处理。', inbox:true },
     { title:'视觉语言 v3', time:'11-03', topic:'产品', tags:'设计', body:'阅读和编辑使用相同的正文宽度。选中状态同时通过字重和底色表达。', featured:true },
     { title:'迭代计划 · M3', time:'11-02', topic:'产品', type:'table', tags:'待办', inbox:true },
@@ -64,11 +64,13 @@
       default: return items.filter(item => item.topic === name || item.tags?.split(' ').includes(name));
     }
   }
+  const listItems = new WeakMap();
   function rows(container, entries, empty = '暂无内容') {
     container.replaceChildren();
     if (!entries.length) container.append(make('p',empty,'wk-empty'));
     for (const item of entries) {
       const button = make('button',undefined,'wk-row');
+      if (container.classList.contains('lst')) listItems.set(button,item);
       button.append(icon(item.type),make('span',item.title),make('small',item.time));
       button.addEventListener('click',() => openItem(item));
       container.append(button);
@@ -110,12 +112,19 @@
   const listSearch = $('.lst-search input',panel);
   const listHeading = $('.lst-theme span',panel);
   let edit = true;
+  function markOpenNote() {
+    for (const button of list.querySelectorAll('.wk-row')) {
+      if (listItems.get(button) === selected) button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    }
+  }
   function renderList() {
     listHeading.textContent = section;
     const entries = collection(section);
     $('.lst-head > .cnt',panel).textContent = entries.length;
     const term = listSearch.value.trim().toLowerCase();
     rows(list,entries.filter(item => item.title.toLowerCase().includes(term)),term ? '没有匹配的内容' : '这里还没有内容');
+    markOpenNote();
   }
   listSearch.addEventListener('input',renderList);
   function showCollection(name) {
@@ -133,7 +142,13 @@
   function updateDocumentInfo() {
     byId('wkNoteDate').textContent = selected.original ? '2026-10-28' : (selected.created || '2026-11-02');
     byId('wkNoteUpdated').textContent = '更新于 ' + selected.time;
-    byId('wkNoteChars').textContent = (selected.original ? prose.textContent.trim().length : (selected.body || '').length).toLocaleString('zh-CN') + ' 字符';
+    const count = (selected.original ? prose.textContent.trim().length : (selected.body || '').length).toLocaleString('zh-CN');
+    byId('wkNoteChars').textContent = count + ' 字符';
+    $('#wkTopCount .v').textContent = count;
+    $('#wkSideCount .pv').textContent = count;
+    const visibility = selected.encrypted ? '已加密 · 已解锁' : '未加密';
+    $('#wkTopVisibility .v').textContent = visibility;
+    $('#wkSideVisibility .pv').textContent = visibility;
     byId('wkNoteTags').textContent = (selected.tags || '').split(' ').filter(Boolean).map(tag => '#' + tag).join(' ');
   }
   function editability() {
@@ -156,11 +171,11 @@
   }
   function showDocument(item) {
     selected = item;
+    markOpenNote();
     $('.workspace',note).classList.remove('wk-no-selection');
     note.classList.toggle('wk-alternative',!item.original);
     title.textContent = item.title;
-    $('.crumb .now',note).textContent = item.title;
-    $('.crumb span',note).textContent = item.topic || '草稿箱';
+    $('.doc-collection',note).textContent = item.topic || '草稿箱';
     prose.hidden = !item.original;
     alternative.hidden = !!item.original;
     alternative.textContent = item.body || '';
@@ -202,7 +217,6 @@
   }
   title.addEventListener('input',() => {
     selected.title = title.textContent.trim() || '无标题';
-    $('.crumb .now',note).textContent = selected.title;
     renderList(); refreshHome();
   });
   alternative.addEventListener('input',() => { selected.body = alternative.innerText; updateDocumentInfo(); });
@@ -243,9 +257,41 @@
   function formSidebarTags() {
     all('.sb-tag').forEach(link => {
       link.setAttribute('href','#');
-      link.onclick = event => { event.preventDefault();setMode('memo');setMemoTag(selectedTag === link.textContent ? '' : link.textContent); };
+      link.onclick = event => { event.preventDefault(); followRailTag(link.textContent); };
     });
   }
+  function followRailTag(label) {
+    const tag = label.replace(/^#/,'');
+    if (memoItems.some(item => item.tags.split(' ').includes(tag))) {
+      const same = $('.mode.is-on')?.dataset.mode === 'memo' && selectedTag === label;
+      setMode('memo');
+      setMemoTag(same ? '' : label);
+    } else {
+      const same = $('.mode.is-on')?.dataset.mode === 'note' && section === tag;
+      showCollection(same ? '最近编辑' : tag);
+    }
+  }
+  const railEntries = new Map(all('[data-rail-item]').map(button => {
+    const item = items.find(entry => entry.title === button.dataset.railItem);
+    return [button.dataset.railItem, { item, button }];
+  }));
+  title.addEventListener('input', () => {
+    for (const { item, button } of railEntries.values()) {
+      if (item === selected) $('.tt',button).textContent = item.title;
+    }
+  });
+  document.addEventListener('menote-preview-rail', ({detail}) => {
+    if (detail.action === 'collection') showCollection(detail.value);
+    if (detail.action === 'tag') followRailTag(detail.value);
+    if (detail.action === 'tags') {
+      const tags = [...items,...memoItems].flatMap(item => (item.tags || '').split(' ')).filter(Boolean);
+      detail.receive([...new Set(tags)]);
+    }
+    if (detail.action === 'item') {
+      const item = railEntries.get(detail.value)?.item;
+      if (item) { showCollection(item.topic); openItem(item); }
+    }
+  });
 
   const infoTabs = $('.wk-tablist[data-tabs="info"]');
   for (const group of all('.wk-tablist')) {
@@ -268,7 +314,9 @@
     });
   }
   function applyPropertyLocation() {
-    if (byId('app').dataset.props === 'top') {
+    const above = byId('app').dataset.props === 'top';
+    byId('btnProps').textContent = above ? '将属性移到文档侧栏' : '将属性移到正文顶部';
+    if (above) {
       byId('wkProps').hidden = true;
       byId('wkOutline').hidden = false;
     } else {
@@ -277,16 +325,120 @@
   }
   byId('btnProps').addEventListener('click',applyPropertyLocation);
   applyPropertyLocation();
+  const dockButton = byId('btnDock');
+  const updateDockLabel = () => { dockButton.textContent = byId('app').dataset.dock === 'top' ? '将编辑工具栏移到底部' : '将编辑工具栏移到顶部'; };
+  dockButton.addEventListener('click',updateDockLabel);
+  updateDockLabel();
+
+  const inspector = byId('desktopInspector');
+  const inspectorToggle = byId('inspectorToggle');
+  const backdrop = byId('inspectorBackdrop');
+  const workspace = $('.workspace',note);
+  let wideOpen = true;
+  let drawerOpen = false;
+  let docked = false;
+  function displayInspector() {
+    const open = docked ? wideOpen : drawerOpen;
+    const drawer = open && !docked;
+    note.dataset.inspectorLayout = docked ? 'docked' : 'drawer';
+    inspector.hidden = !open;
+    backdrop.hidden = !drawer;
+    $('.note-col',note).inert = drawer;
+    inspectorToggle.setAttribute('aria-expanded',String(open));
+    inspectorToggle.setAttribute('aria-label',(open ? '关闭' : '打开') + '文档侧栏');
+    if (drawer) {
+      inspector.setAttribute('role','dialog');
+      inspector.setAttribute('aria-modal','true');
+    } else {
+      inspector.removeAttribute('role');
+      inspector.removeAttribute('aria-modal');
+    }
+  }
+  function openInspector(open, returnFocus = true) {
+    if (docked) wideOpen = open;
+    else drawerOpen = open;
+    displayInspector();
+    if (open && !docked) byId('inspectorClose').focus({preventScroll:true});
+    if (!open && returnFocus) inspectorToggle.focus({preventScroll:true});
+  }
+  function fitInspector(width) {
+    if (!width) return;
+    const next = width >= 790;
+    if (next !== docked) {
+      const wasFocused = inspector.contains(document.activeElement);
+      docked = next;
+      drawerOpen = false;
+      displayInspector();
+      if (wasFocused && inspector.hidden) inspectorToggle.focus({preventScroll:true});
+    } else displayInspector();
+  }
+  new ResizeObserver(([entry]) => fitInspector(entry.contentRect.width)).observe(workspace);
+  fitInspector(workspace.clientWidth);
+  inspectorToggle.onclick = () => openInspector(inspector.hidden);
+  byId('inspectorClose').onclick = backdrop.onclick = () => openInspector(false);
+  byId('inspectHistory').onclick = () => {
+    openInspector(true);
+    const versions = byId('wkVersions');
+    versions.open = true;
+    $('summary',versions).focus();
+  };
+  byId('inspectVisibility').onclick = () => {
+    const above = byId('app').dataset.props === 'top';
+    if (!above) {
+      openInspector(true);
+      $('[aria-controls="wkProps"]',infoTabs).click();
+    }
+    const field = byId(above ? 'wkTopVisibility' : 'wkSideVisibility');
+    if (!field) return;
+    field.tabIndex = -1;
+    field.focus({preventScroll:true});
+    field.scrollIntoView({block:'nearest'});
+  };
+  function documentSource() {
+    if (!selected.original) return '# ' + selected.title + '\n\n' + selected.body;
+    const sections = all('.blk > p,.blk > h2,.blk > blockquote,.blk .callout,.blk pre,.blk .todo,.blk table,.blk figcaption',prose);
+    const blocks = sections.map(block => {
+      if (block.matches('table')) {
+        const lines = all('tr',block).map(row => '| ' + [...row.cells].map(cell => cell.textContent.trim()).join(' | ') + ' |');
+        lines.splice(1,0,'| ' + Array(block.rows[0].cells.length).fill('---').join(' | ') + ' |');
+        return lines.join('\n');
+      }
+      if (block.matches('pre')) return '```\n' + block.textContent.trim() + '\n```';
+      const prefix = block.matches('h2') ? '## ' : block.matches('blockquote,.callout') ? '> ' : block.matches('.todo') ? '- [ ] ' : '';
+      return prefix + block.textContent.trim();
+    });
+    return ['# ' + selected.title,...blocks].join('\n\n');
+  }
+  byId('inspectSource').onclick = () => {
+    const dialog = byId('sourcePreview');
+    $('pre',dialog).textContent = documentSource();
+    dialog.showModal();
+  };
+  byId('exportDoc').onclick = () => {
+    const link = make('a');
+    const url = URL.createObjectURL(new Blob([documentSource()],{type:'text/markdown;charset=utf-8'}));
+    link.href = url;
+    link.download = (selected.title || '无标题') + '.md';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url),1000);
+  };
+  inspector.addEventListener('keydown',event => {
+    if (event.key === 'Escape') { event.preventDefault(); openInspector(false); return; }
+    if (docked || !drawerOpen || event.key !== 'Tab') return;
+    const controls = all('button,summary,[tabindex]',inspector).filter(el => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+    const first = controls[0], last = controls.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+    if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+  });
   const togglePane = (button,pane) => {
     const opened = pane.classList.toggle('wk-open');
     button.setAttribute('aria-expanded',String(opened));
   };
-  byId('inspectorToggle').onclick = () => togglePane(byId('inspectorToggle'),byId('desktopInspector'));
   byId('workbarToggle').onclick = () => togglePane(byId('workbarToggle'),byId('desktopMemoWork'));
   document.addEventListener('keydown',event => {
     if (event.key !== 'Escape') return;
-    for (const [button,pane] of [['inspectorToggle','desktopInspector'],['workbarToggle','desktopMemoWork']]) {
-      if (byId(pane).classList.contains('wk-open')) { togglePane(byId(button),byId(pane)); byId(button).focus(); }
+    if (byId('desktopMemoWork').classList.contains('wk-open')) {
+      togglePane(byId('workbarToggle'),byId('desktopMemoWork')); byId('workbarToggle').focus();
     }
   });
 

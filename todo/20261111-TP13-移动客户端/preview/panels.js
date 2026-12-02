@@ -86,32 +86,6 @@
     </article>`;
   }
 
-  function profile(items) {
-    const entries = queued(items);
-    const shares = entries.filter(shared).length;
-    const dark = document.documentElement.dataset.theme === "dark";
-    return `<section class="panel-page">
-      <header class="panel-profile-head"><h1 class="panel-title">我的</h1>
-        <div class="panel-account"><span class="panel-tile">${icon("user")}</span>
-          <span class="panel-copy"><strong>示例账户</strong><small>menote.example</small></span>
-        </div>
-      </header>
-      <section class="panel-group" aria-label="同步">
-        <button class="panel-row panel-status" data-act="queue">
-          <span class="panel-tile">${icon("cloud")}</span><span class="panel-copy">
-            <strong>同步队列</strong><small>系统分享 ${shares} 条 · 快速记录 ${entries.length - shares} 条</small>
-          </span><span class="panel-count">${entries.length}</span>${icon("chevron-right")}
-        </button>
-        <button class="panel-row" data-act="sync">${icon("refresh")}<span class="panel-copy">立即同步</span></button>
-      </section>
-      <section class="panel-group"><h2 class="section-title">外观</h2>
-        <button class="panel-row" data-act="theme" role="switch" aria-checked="${dark}" aria-label="深色模式">
-          ${icon("moon")}<span class="panel-copy">深色模式</span><span class="panel-switch" aria-hidden="true"></span>
-        </button>
-      </section>
-    </section>`;
-  }
-
   function queueRow(item) {
     const state = queueState(item);
     const failed = state === "retry" || state === "blocked";
@@ -169,5 +143,5 @@
     </section>`;
   }
 
-  window.androidPanels = { reader, profile, compose, topics, queue };
+  window.androidPanels = { reader, returnBar, compose, topics, queue };
 })();

@@ -34,17 +34,19 @@
   window.mobileUI = { icon, esc };
 
   const items = [
-    { id:'ridge', kind:'note', title:'山脊上的步行笔记', topic:'山野观察', date:'12月2日', time:'09:32', cover:'ridge',
+    { id:'ridge', kind:'note', title:'山脊上的步行笔记', topic:'山野观察', date:'12月2日', created:'2026-12-02', time:'09:32', cover:'ridge',
+      tags:['散步'], attachments:[{ name:'雾中的山脊.jpg', bytes:1652000 }],
       body:'在雾散之前出发。山径沿着竹林向上，越过最后一道弯，整条山脊才慢慢显出来。\n\n## 路上的观察\n坡度缓下来以后，视野突然变宽。从这里回看，刚走过的路像一条浅色的线。\n\n> 同一段路，走慢一点，就会看到第二层风景。\n\n## 下次带上\n- 轻便望远镜\n- 一本能摊平的小册子\n- 标记过水源的纸地图' },
-    { id:'shadow', kind:'memo', title:'留住窗边那一格光', topic:'日常观察', date:'12月2日', time:'08:46',
+    { id:'shadow', kind:'memo', title:'留住窗边那一格光', topic:'日常观察', date:'12月2日', created:'2026-12-02', time:'08:46',
       body:'早上的光刚好落在窗台和墙面之间。明天在同一个位置，再看一次阴影的长度。\n\n#日常观察' },
-    { id:'architecture', kind:'note', title:'建筑里的光与影', topic:'设计手记', date:'12月1日', time:'20:18', cover:'light',
+    { id:'architecture', kind:'note', title:'建筑里的光与影', topic:'设计手记', date:'12月1日', created:'2026-12-01', time:'20:18', cover:'light',
+      tags:['光影'], attachments:[{ name:'楼梯转角.jpg', bytes:832000 }],
       body:'光从侧面穿过，台阶的边缘就有了两种颜色。把几次参观时看见的光收在一起。\n\n## 一段楼梯\n最亮的是扶手上沿。走到转角，光线突然柔下来，才注意到墙面的细纹。' },
-    { id:'route', kind:'note', title:'下次散步的路线', topic:'山野观察', date:'12月1日', time:'17:06', collection:'drafts',
+    { id:'route', kind:'note', title:'下次散步的路线', topic:'山野观察', date:'12月1日', created:'2026-12-01', time:'17:06', collection:'drafts', tags:['散步'],
       body:'从车站北口出发，沿河岸步行到旧桥。桥头有一条小路，留到下次再走。' },
-    { id:'paper', kind:'note', title:'装帧与纸张的几种搭配', topic:'设计手记', date:'11月30日', time:'14:20', collection:'inbox', source:'share',
+    { id:'paper', kind:'note', title:'装帧与纸张的几种搭配', topic:'设计手记', date:'11月30日', created:'2026-11-30', time:'14:20', collection:'inbox', source:'share',
       body:'在书店看到一册锁线装订的小书。把纸张和装帧的搭配留在这里，下次整理样本时再翻。' },
-    { id:'rain', kind:'memo', title:'雨停后，路面比天空更亮', topic:'日常观察', date:'11月30日', time:'10:24', pending:'pending',
+    { id:'rain', kind:'memo', title:'雨停后，路面比天空更亮', topic:'日常观察', date:'11月30日', created:'2026-11-30', time:'10:24', pending:'pending', tags:['日常观察'],
       body:'雨停后，路面比天空更亮。记下街角倒影的三个颜色，下次带色卡对照。' },
     { id:'locked', kind:'note', title:'十二月的私人手记', date:'11月29日', time:'19:30', locked:true },
     { id:'color', kind:'note', title:'冬日的颜色样本', topic:'设计手记', date:'11月28日', time:'16:49', cover:'grid',
@@ -62,7 +64,7 @@
     notes:['笔记清单',['主题切换','点主题名展开选择面板，返回清单保留当前筛选。'],['内容预览','普通笔记显示摘要，加密条目仅显示标题和锁。']],
     compose:['快速记录',['Memo 与笔记','Memo 使用半屏面板，切到笔记后展开标题和正文。'],['保存去向','Memo 进入时间线，未分类笔记进入草稿箱。取消后可继续本次草稿。']],
     reader:['笔记阅读',['先读正文','标题下折叠属性，主题和更新时间按需展开。'],['阅读节奏','正文、引述和列表分别留出段距，长文用同一列滚动。']],
-    profile:['我的与同步',['本机状态','系统分享和快速记录的待上传内容可在队列里查看。'],['恢复操作','可重试的记录支持重新上传，失败内容可复制。']],
+    profile:['我的',['同步与备份','待上传队列、云端占用和最近备份各有独立入口。'],['数据概览','四格数字随当前示例工作区变化，点开可查对应内容。'],['设置','显示与阅读偏好可即时预览。']],
     queue:['同步队列',['样例状态','通过重试、复制及模拟同步查看队列变化。']],
     topics:['选择主题',['筛选范围','选择主题后返回笔记清单，选择全部主题可清除筛选。']],
     inbox:['收件箱',['收集','集中查看收到的条目，点开可读正文。']],
@@ -150,11 +152,12 @@
 
   function renderSpecs() {
     const active = modal || page;
-    const [title,...rows] = specs[active];
+    const profileView = active.startsWith('profile:') && active.slice(8);
+    const [title,...rows] = profileView ? [window.mobileProfile.title(profileView), ...specs.profile.slice(1)] : specs[active];
     $('#view-title').textContent = title;
     $('#view-spec').innerHTML = rows.map(([name,text]) => '<div class="spec-row"><strong>' + name + '</strong><p>' + text + '</p></div>').join('');
     $('#catalog-nav').innerHTML = screens.map(([id,glyph,name]) =>
-      '<button data-demo="' + id + '"' + ((id === active || (id === 'profile' && active === 'queue')) ? ' aria-current="page"' : '') + '>' +
+      '<button data-demo="' + id + '"' + ((id === active || (id === 'profile' && (active === 'queue' || profileView))) ? ' aria-current="page"' : '') + '>' +
       icon(glyph) + '<span>' + name + '</span></button>').join('');
     $('.theme-btn').innerHTML = icon(theme() === 'dark' ? 'sun' : 'moon') + (theme() === 'dark' ? '浅色' : '深色');
   }
@@ -167,7 +170,7 @@
     const p = window.androidPanels;
     if (page === 'home') screen.innerHTML = home();
     else if (page === 'reader') screen.innerHTML = p.reader(selected);
-    else if (page === 'profile') screen.innerHTML = p.profile(queued());
+    else if (page === 'profile' || page.startsWith('profile:')) screen.innerHTML = window.mobileProfile.render(page.slice(8), items, queued(), listRow);
     else if (page === 'queue') screen.innerHTML = p.queue(queued());
     else screen.innerHTML = browse();
     $('#dock').innerHTML = page === 'home' ? homeDock() : '';
@@ -232,7 +235,7 @@
     if (!canSave()) return;
     const note = mode === 'note';
     items.unshift({id:'local-' + Date.now(), kind:mode, title:draft.title.trim() || (note ? '无标题' : draft.body.trim().split('\n')[0]),
-      body:draft.body, date:'12月2日', time:'09:41', topic:'', collection:note ? 'drafts' : '', pending:'pending'});
+      body:draft.body, date:'12月2日', created:'2026-12-02', time:'09:41', topic:'', collection:note ? 'drafts' : '', pending:'pending'});
     draft = {title:'',body:''};
     closeModal(false);
     render();
@@ -267,7 +270,7 @@
       const share = shareQueue.indexOf(item);
       if (share !== -1) {
         shareQueue.splice(share, 1);
-        items.unshift({...item, collection:'inbox', date:'12月2日', time:'09:41'});
+        items.unshift({...item, collection:'inbox', date:'12月2日', created:'2026-12-02', time:'09:41'});
       }
     }
     render();
@@ -296,8 +299,12 @@
       selected = items.find(i => i.id === d.entry);
       return navigate('reader');
     }
-    if (d.tab) return navigate(d.tab,true);
+    if (d.tab) {
+      if (d.clearTag !== undefined) topic = '';
+      return navigate(d.tab,true);
+    }
     if (d.go) return navigate(d.go);
+    if (d.profile) return navigate('profile:' + d.profile);
     if (d.demo) return demo(d.demo);
     if (d.mode) return switchMode(d.mode);
     if (d.topic !== undefined) { topic = d.topic; closeModal(false); render(); screen.scrollTop = 0; return; }
@@ -313,6 +320,10 @@
       case 'copy': return copyItem(d.id);
     }
   });
+  document.addEventListener('change', event => {
+    const field = event.target.dataset.profilePreference;
+    if (field) window.mobileProfile.setPreference(field, event.target.value);
+  });
   document.addEventListener('keydown', event => {
     if ($('.board').hidden || !$('.board').contains(document.activeElement)) return;
     if (event.key === 'Escape' && (modal || history.length)) { event.preventDefault(); goBack(); }
@@ -322,6 +333,8 @@
     if (event.shiftKey && (document.activeElement === first || document.activeElement === sheet)) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   });
-  if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+  const previewTheme = new URLSearchParams(location.search).get('theme');
+  if (previewTheme === 'dark' || previewTheme === 'light') document.documentElement.dataset.theme = previewTheme;
+  else if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
   render();
 })();

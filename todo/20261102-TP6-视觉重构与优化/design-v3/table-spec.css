@@ -100,9 +100,6 @@
 }
 .grow:hover { background: var(--hover-wash); }
 .grow.is-sel { background: var(--accent-soft); }
-.grow.is-sel::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--accent);
-}
 
 .gc {
   position: relative;

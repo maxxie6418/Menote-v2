@@ -15,6 +15,7 @@
 <title>Menote · 墨台 / INKSTAND</title>
 <script src="review-appearance.js" defer></script>
 <link rel="stylesheet" href="../../../src/web/src/styles/tokens.css">
+<link rel="stylesheet" href="review-dark.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="mobile-theme.css">
 <link rel="stylesheet" href="aligned-workspace.css">
@@ -23,102 +24,87 @@
 <body>
 
 <div class="app" id="app">
-  <aside class="rail">
-    <div class="sb-top">
-      <span class="sb-brand"><i class="bm">M</i><span class="bn">Menote</span></span>
-      <button class="sb-icon" id="railToggle" title="折叠侧栏" aria-label="折叠侧栏" aria-expanded="true">
-        <svg class="i i--sm" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9 4.5v15"/><path d="M15.2 9.6l-2.4 2.4 2.4 2.4"/></svg>
-      </button>
+  <aside class="rail" aria-label="工作区侧栏">
+    <svg width="0" height="0" class="rail-symbols" aria-hidden="true">
+      <symbol id="rail-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5.5 9v11h13V9"/></symbol>
+      <symbol id="rail-note" viewBox="0 0 24 24"><path d="M5 3.5h9L19 9v11H5zM14 3.5V9h5M8 13h8m-8 3h5"/></symbol>
+      <symbol id="rail-memo" viewBox="0 0 24 24"><path d="M4 4.5h16v12H9l-5 4zM8 9h8m-8 3h5"/></symbol>
+      <symbol id="rail-fold" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6.5-11-3 3 3 3"/></symbol>
+      <symbol id="rail-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="rail-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="rail-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.2 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
+      <symbol id="rail-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 10v7m4-7v7"/></symbol>
+      <symbol id="rail-inbox" viewBox="0 0 24 24"><path d="m3 14 3-9h12l3 9v5H3zM3 14h5l1.5 3h5l1.5-3h5"/></symbol>
+      <symbol id="rail-draft" viewBox="0 0 24 24"><path d="M5 20h14M6 15l9.5-9.5 3 3L9 18l-4 1z"/></symbol>
+      <symbol id="rail-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="rail-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h6l2 2h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
+      <symbol id="rail-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
+      <symbol id="rail-grid" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M10 10v10"/></symbol>
+      <symbol id="rail-tags" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
+      <symbol id="rail-settings" viewBox="0 0 24 24"><path d="M4 8h9m4 0h3M4 16h3m4 0h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></symbol>
+    </svg>
+    <header class="sb-top">
+      <span class="sb-brand"><img class="rail-mark" src="../../../src/web/public/icon.svg" alt=""><span class="bn">Menote</span></span>
+      <button class="sb-icon" id="railToggle" title="折叠侧栏" aria-label="折叠侧栏" aria-expanded="true"><svg class="i"><use href="#rail-fold"/></svg></button>
+    </header>
+
+    <div class="rail-scroll">
+      <nav class="sb-seg" aria-label="主导航">
+        <button data-nav="home" aria-label="首页" title="首页"><svg class="i"><use href="#rail-home"/></svg><span>首页</span></button>
+        <button data-nav="note" aria-label="笔记" title="笔记"><svg class="i"><use href="#rail-note"/></svg><span>笔记</span></button>
+        <button data-nav="memo" aria-label="Memo" title="Memo"><svg class="i"><use href="#rail-memo"/></svg><span>Memo</span></button>
+      </nav>
+
+      <div class="rail-write">
+        <div class="wk-sidebar-capture">
+          <textarea id="sideInput" rows="2" aria-label="侧栏快速记录 Memo" placeholder="记一条 Memo…"></textarea>
+          <button type="button" data-save-from="sideInput" disabled>保存</button>
+        </div>
+        <button class="sb-new" data-create-note aria-label="新建笔记" title="新建笔记"><svg class="i"><use href="#rail-plus"/></svg><span class="nw">新建笔记</span></button>
+      </div>
+
+      <div class="rail-library">
+        <h2 class="rail-label">资料库</h2>
+        <nav class="sb-quick" aria-label="回看">
+          <button title="最近编辑" aria-label="最近编辑"><svg class="i"><use href="#rail-clock"/></svg><span>最近编辑</span></button>
+          <button title="收藏" aria-label="收藏"><svg class="i"><use href="#rail-star"/></svg><span>收藏</span></button>
+          <button title="回收站" aria-label="回收站"><svg class="i"><use href="#rail-trash"/></svg><span>回收站</span></button>
+        </nav>
+        <div class="sb-queue" role="group" aria-label="待整理">
+          <button class="hot" data-browse="收件箱" aria-label="收件箱" title="收件箱"><svg class="i"><use href="#rail-inbox"/></svg><span>收件箱</span><span class="cnt">3</span></button>
+          <button data-browse="草稿箱" aria-label="草稿箱" title="草稿箱"><svg class="i"><use href="#rail-draft"/></svg><span>草稿箱</span><span class="cnt">2</span></button>
+        </div>
+      </div>
+
+      <div class="rail-directory">
+        <button class="rail-space" data-rail-dialog="private" title="加密空间 · 已锁定"><svg class="i"><use href="#rail-lock"/></svg><span>加密空间</span><small>已锁定</small></button>
+        <div class="sb-hd"><h2 class="rail-label">主题</h2><button aria-label="新建主题" title="新建主题" data-rail-new-topic><svg class="i"><use href="#rail-plus"/></svg></button></div>
+        <form class="rail-topic-form" hidden><label><span class="rail-sr">主题名称</span><input name="topic" placeholder="输入主题名称" maxlength="32" required></label><button type="submit">添加</button></form>
+        <nav class="sb-tree" aria-label="主题目录">
+          <div class="rail-branch"><button class="rail-chevron" aria-label="收起产品目录" aria-controls="railProduct" aria-expanded="true"><svg class="i"><use href="#rail-chevron"/></svg></button><button class="sb-row" data-browse="产品"><svg class="i"><use href="#rail-folder"/></svg><span class="tt">产品</span></button></div>
+          <div class="rail-children" id="railProduct">
+            <button class="sb-row" data-rail-item="核心重设计"><svg class="i"><use href="#rail-note"/></svg><span class="tt">核心重设计</span></button>
+            <button class="sb-row" data-rail-item="视觉语言 v3"><svg class="i"><use href="#rail-note"/></svg><span class="tt">视觉语言 v3</span></button>
+            <button class="sb-row" data-nav="table"><svg class="i"><use href="#rail-grid"/></svg><span class="tt">迭代计划 · M3</span></button>
+          </div>
+          <div class="rail-branch"><button class="rail-chevron" aria-label="收起技术目录" aria-controls="railTech" aria-expanded="true"><svg class="i"><use href="#rail-chevron"/></svg></button><button class="sb-row" data-browse="技术"><svg class="i"><use href="#rail-folder"/></svg><span class="tt">技术</span></button></div>
+          <div class="rail-children" id="railTech">
+            <button class="sb-row" data-rail-item="本地优先的密钥分层"><svg class="i"><use href="#rail-note"/></svg><span class="tt">本地优先的密钥分层</span></button>
+            <button class="sb-row" data-rail-item="Worker 分层约束"><svg class="i"><use href="#rail-note"/></svg><span class="tt">Worker 分层约束</span></button>
+          </div>
+        </nav>
+        <div class="sb-hd rail-tag-head"><h2 class="rail-label">标签</h2><button aria-label="浏览全部标签" title="浏览全部标签" data-rail-dialog="tags"><svg class="i"><use href="#rail-tags"/></svg></button></div>
+        <nav class="sb-tags" aria-label="按标签浏览"><a class="sb-tag">#想法</a><a class="sb-tag">#摘录</a><a class="sb-tag">#待办</a><a class="sb-tag">#灵感</a><a class="sb-tag">#书摘</a></nav>
+      </div>
     </div>
 
-    <div class="sb-seg" role="group" aria-label="视图切换">
-      <button class="is-on" data-nav="home"><svg class="i" viewBox="0 0 24 24"><path d="M4 10.6L12 4l8 6.6"/><path d="M6.4 9.6V19h11.2V9.6"/></svg>首页</button>
-      <button data-nav="note"><svg class="i" viewBox="0 0 24 24"><path d="M6 3.5h7.5L18 8v12.5H6z"/><path d="M13.5 3.5V8H18"/></svg>笔记</button>
-      <button data-nav="memo"><svg class="i" viewBox="0 0 24 24"><path d="M4.5 5.5h15v10.5h-10l-5 4z"/><path d="M8.5 9.5h7"/></svg>Memo</button>
-    </div>
-
-    <div class="wk-sidebar-capture">
-      <textarea id="sideInput" aria-label="侧栏快速记录 Memo" placeholder="记一条 Memo…"></textarea>
-      <button type="button" data-save-from="sideInput" disabled>保存</button>
-    </div>
-    <button class="sb-new" data-create-note>
-      <svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-      <span class="nw">新建笔记</span>
-      <span class="kbd">⌘N</span>
-    </button>
-
-    <nav class="sb-quick" aria-label="回看">
-      <button><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.6V12l3 1.8"/></svg><span>最近编辑</span></button>
-      <button><svg class="i" viewBox="0 0 24 24"><path d="M12 4.2l2.3 4.9 5.2.7-3.8 3.7.9 5.3-4.6-2.6-4.6 2.6.9-5.3L4.5 9.8l5.2-.7z"/></svg><span>收藏</span></button>
-      <button data-browse="回收站"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13"/></svg><span>回收站</span></button>
-    </nav>
-
-    <div class="sb-queue" role="group" aria-label="收集入口">
-      <button class="hot" data-browse="收件箱">
-        <svg class="i" viewBox="0 0 24 24"><path d="M3.5 13.5h4.2l1.3 2.7h6l1.3-2.7h4.2"/><path d="M5.6 4.5h12.8l2.1 9v5.5a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1v-5.5z"/></svg>
-        <span>收件箱</span><span class="cnt">3</span>
+    <footer class="rail-account">
+      <div class="wk-sync"><span class="sync-dot"></span><span>已全部上传</span></div>
+      <button class="sb-foot" id="sbSettings" title="账户设置" aria-label="林的账户设置">
+        <span class="sb-ava">林</span><span class="nm">林<span>个人空间</span></span><svg class="i"><use href="#rail-settings"/></svg>
       </button>
-      <button>
-        <svg class="i" viewBox="0 0 24 24"><path d="M6 3.5h7.5L18 8v12.5H6z"/><path d="M13.5 3.5V8H18"/></svg>
-        <span>草稿箱</span><span class="cnt">2</span>
-      </button>
-    </div>
-
-    <div class="sb-zone"></div>
-
-    <div class="sb-hd">
-      <span class="t-label">主题</span>
-      <button title="新建主题"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-    </div>
-    <div class="sb-tree">
-      <button class="sb-row">
-        <span class="fold"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
-        <svg class="i" viewBox="0 0 24 24"><path d="M4 5.5h9l2 2h5v11H4z"/></svg>
-        <span class="tt">产品</span><span class="cnt">12</span>
-      </button>
-      <button class="sb-row" style="padding-left:22px">
-        <span class="fold"></span><span class="tt">核心重设计</span><span class="cnt">8</span>
-      </button>
-      <button class="sb-row" style="padding-left:22px">
-        <span class="fold"></span><span class="tt">视觉语言 v3</span><span class="cnt">4</span>
-      </button>
-      <button class="sb-row">
-        <span class="fold"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
-        <svg class="i" viewBox="0 0 24 24"><path d="M4 5.5h9l2 2h5v11H4z"/></svg>
-        <span class="tt">技术</span><span class="cnt">9</span>
-      </button>
-      <button class="sb-row" data-nav="note" style="padding-left:22px">
-        <span class="fold"></span><span class="tt">本地优先的密钥分层</span>
-      </button>
-      <button class="sb-row" style="padding-left:22px">
-        <span class="fold"></span><span class="tt">Worker 分层约束</span>
-      </button>
-      <button class="sb-row" data-nav="table">
-        <span class="fold"></span>
-        <svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="1.8"/><path d="M3.5 9.2h17M9.2 9.2v10.3"/></svg>
-        <span class="tt">迭代计划 M3</span><span class="cnt">12</span>
-      </button>
-      <button class="sb-row">
-        <span class="fold"></span>
-        <svg class="i" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9" rx="1.6"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>
-        <span class="tt">私人空间</span>
-      </button>
-    </div>
-
-    <div class="sb-hd" style="margin-top:12px">
-      <span class="t-label">标签</span>
-      <button title="标签管理"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></svg></button>
-    </div>
-    <div class="sb-tags">
-      <a class="sb-tag">#想法</a><a class="sb-tag">#摘录</a><a class="sb-tag">#待办</a><a class="sb-tag">#灵感</a><a class="sb-tag">#书摘</a>
-    </div>
-
-    <div class="wk-sync"><span class="sync-dot"></span><span>已全部上传</span></div>
-    <div class="sb-foot">
-      <span class="sb-ava">林</span>
-      <span class="nm">林<span>个人空间</span></span>
-      <button class="icon-btn" id="sbSettings" title="设置"><svg class="i i--sm" viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.1"/><circle cx="9" cy="16" r="2.1"/></svg></button>
-    </div>
+    </footer>
+    <dialog class="rail-dialog" aria-labelledby="railDialogTitle"><h2 id="railDialogTitle"></h2><div class="rail-dialog-body"></div><form method="dialog"><button>关闭</button></form></dialog>
   </aside>
 
   <div class="panel-stack" id="panelStack"></div>
@@ -623,38 +609,27 @@
 
     <div class="workspace">
       <div class="topbar">
-        <div class="crumb">
-          <span>技术</span><span class="sep">/</span>
-          <span class="now">本地优先的密钥分层</span>
-        </div>
-        <div class="doc-mode-controls" style="margin-left:14px">
+        <div class="crumb" aria-label="所属主题"><span class="doc-collection">技术</span></div>
+        <div class="doc-mode-controls">
           <div class="seg">
             <button class="is-on">编辑</button>
             <button>预览</button>
           </div>
           <button class="more-trigger" id="moreActions" aria-haspopup="menu" aria-expanded="false">更多<svg class="i i--sm" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
           <div class="more-menu" id="moreMenu" role="menu" aria-label="文档更多操作" hidden>
-            <button role="menuitem">查看源码</button>
-            <button role="menuitem">版本历史</button>
-            <button role="menuitem">加密设置</button>
+            <button role="menuitem" id="inspectSource">查看源码</button>
+            <button role="menuitem" id="inspectHistory">版本历史</button>
+            <button role="menuitem" id="inspectVisibility">查看加密状态</button>
+            <button role="menuitem" id="btnProps">将属性移到正文顶部</button>
+            <button role="menuitem" id="btnDock">将编辑工具栏移到底部</button>
+            <button role="menuitem" id="exportDoc">导出 Markdown</button>
           </div>
         </div>
         <div class="topbar-right">
-          <div class="savestate" id="docSaveState" role="status" aria-live="polite"><span class="led"></span><span class="state-copy">已保存至本地 · 20:18</span></div>
-          <div class="syncstate" title="云端服务已确认同步"><i></i><span>云端已同步</span></div>
-          <div class="vsep"></div>
-          <button class="wk-inspector-toggle" type="button" id="inspectorToggle" aria-expanded="false" aria-controls="desktopInspector">文档侧栏</button>
-          <button class="icon-btn" id="btnProps" title="属性位置：侧边 / 顶部">
-            <svg class="i i--sm" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17"/></svg>
+          <div class="savestate" id="docSaveState" role="status" aria-live="polite"><span class="led"></span><span class="state-copy">本地已保存</span></div>
+          <button class="wk-inspector-toggle" type="button" id="inspectorToggle" aria-label="打开文档侧栏" aria-expanded="false" aria-controls="desktopInspector">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15"/></svg><span>文档侧栏</span>
           </button>
-          <button class="icon-btn is-on" id="btnDock" title="工具栏：顶部 / 底部">
-            <svg class="i i--sm" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 15.5h17"/></svg>
-          </button>
-          <button class="btn btn--sm">
-            <svg class="i" style="width:12px;height:12px" viewBox="0 0 24 24"><path d="M12 4v11M8 11.5l4 4 4-4"/><path d="M4.5 19.5h15"/></svg>
-            导出
-          </button>
-          <button class="icon-btn"><svg class="i i--sm" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></svg></button>
         </div>
       </div>
 
@@ -680,8 +655,6 @@
         <button class="tb" title="表格"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="1.8"/><path d="M3.5 9.2h17M9.2 9.2v10.3M15 9.2v10.3"/></svg></button>
         <span class="tbsp"></span>
         <button class="tb" title="插入（斜杠命令）"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-        <span style="margin-left:auto"></span>
-        <span class="savestate" style="margin-right:6px"><span class="led"></span>已保存 20:18</span>
       </div>
 
           <div class="note-scroll">
@@ -690,11 +663,10 @@
             <div class="doc-meta" aria-label="文档信息"><time id="wkNoteDate">2026-10-28</time><span class="sp">·</span><span id="wkNoteUpdated"></span><span class="sp">·</span><span id="wkNoteChars"></span><span id="wkNoteTags"></span></div>
             <div class="paper-props">
               <div class="pp2"><span class="k">状态</span><span class="v"><span class="pill pill--run" style="height:19px"><i class="dot"></i>草稿</span></span></div>
-              <div class="pp2"><span class="k">可见性</span><span class="v"><svg class="i" style="width:11px;height:11px;color:var(--moss)" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9" rx="1.6"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>加密 · 本机</span></div>
+              <div class="pp2" id="wkTopVisibility"><span class="k">可见性</span><span class="v"><svg class="i" style="width:11px;height:11px;color:var(--moss)" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9" rx="1.6"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>加密 · 本机</span></div>
               <div class="pp2"><span class="k">标签</span><span class="v"><span class="tag tag--sky"><i class="dot"></i>加密</span><span class="tag">架构</span></span></div>
-              <div class="pp2"><span class="k">字数</span><span class="v mono" style="font-size:11.5px">1,284 · 7 分钟</span></div>
+              <div class="pp2" id="wkTopCount"><span class="k">字符数</span><span class="v mono"></span></div>
             </div>
-            <div class="hr hr--fade" style="margin:22px 0 26px"></div>
 
             <div class="prose">
               <div class="blk">
@@ -796,16 +768,18 @@
           </div>
         </div>
 
+        <button type="button" id="inspectorBackdrop" class="doc-inspector-backdrop" aria-label="关闭文档侧栏" tabindex="-1" hidden></button>
         <aside class="note-side" id="desktopInspector" aria-label="文档侧栏">
+          <header class="doc-inspector-head"><h2>文档侧栏</h2><button id="inspectorClose" type="button" aria-label="关闭文档侧栏" title="关闭文档侧栏"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button></header>
           <div class="wk-tablist" role="tablist" aria-label="属性与大纲" data-tabs="info"><button role="tab" aria-selected="true" aria-controls="wkProps">属性</button><button role="tab" aria-selected="false" aria-controls="wkOutline" tabindex="-1">大纲</button></div>
           <div class="ns-block ns-prop" id="wkProps" role="tabpanel" aria-label="属性">
             <div class="ns-hd"><span class="t-label">属性</span><button class="act">编辑</button></div>
             <div class="prop"><span class="pk">状态</span><span class="pv"><span class="pill pill--run" style="height:20px"><i class="dot"></i>草稿</span></span></div>
             <div class="prop"><span class="pk">空间</span><span class="pv">个人空间</span></div>
-            <div class="prop"><span class="pk">可见性</span><span class="pv"><svg class="i" style="width:11px;height:11px;color:var(--moss)" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9" rx="1.6"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>加密 · 本机</span></div>
+            <div class="prop" id="wkSideVisibility"><span class="pk">可见性</span><span class="pv"><svg class="i" style="width:11px;height:11px;color:var(--moss)" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9" rx="1.6"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7"/></svg>加密 · 本机</span></div>
             <div class="prop"><span class="pk">标签</span><span class="pv"><span class="tag tag--sky"><i class="dot"></i>加密</span><span class="tag">架构</span></span></div>
             <div class="prop"><span class="pk">关联</span><span class="pv" style="color:var(--ink-3)">3 篇文档 · 1 张表</span></div>
-            <div class="prop"><span class="pk">字数</span><span class="pv mono" style="font-size:11.5px;color:var(--ink-2)">1,284</span></div>
+            <div class="prop" id="wkSideCount"><span class="pk">字符数</span><span class="pv mono"></span></div>
           </div>
 
           <div class="ns-block" id="wkOutline" role="tabpanel" aria-label="大纲" hidden>
@@ -849,13 +823,14 @@
           </div>
 
           <div class="ns-block" id="wkScripts" role="tabpanel" aria-label="脚本" hidden><p>暂无可显示的脚本</p></div>
-          <div class="ns-block" id="wkVersions">
-            <div class="ns-hd"><span class="t-label">版本</span></div>
+          <details class="ns-block" id="wkVersions">
+            <summary>版本历史</summary>
             <div class="prop"><span class="pk">今天 20:18</span><span class="pv" style="font-size:11px;color:var(--ink-4)">自动保存</span></div>
             <div class="prop"><span class="pk">今天 18:02</span><span class="pv" style="font-size:11px;color:var(--ink-4)">手动保存</span></div>
             <div class="prop"><span class="pk">昨天 23:40</span><span class="pv" style="font-size:11px;color:var(--ink-4)">自动保存</span></div>
-          </div>
+          </details>
         </aside>
+        <dialog id="sourcePreview" aria-labelledby="sourceHeading"><header><h2 id="sourceHeading">文档源码</h2><form method="dialog"><button>关闭</button></form></header><pre></pre></dialog>
       </div>
     </div>
   </div>
@@ -863,20 +838,20 @@
   <!-- ============ TABLE ============ -->
   <div class="mode" data-mode="table">
     <div class="workspace tbl-workspace">
-      <div class="topbar">
-        <div class="crumb"><span>技术</span><span class="sep">/</span><span class="now">迭代计划 · M3</span></div>
-        <div class="topbar-right"><div class="savestate">示例工作区</div></div>
-      </div>
       <main class="tbl-main" aria-labelledby="tbl-title">
         <header class="tbl-header">
-          <div>
+          <div class="tbl-identity">
+            <span class="tbl-parent" id="tbl-parent">产品</span>
             <h1 id="tbl-title">迭代计划 · M3</h1>
-            <p>工程与体验组<span aria-hidden="true"> / </span>十一月迭代</p>
           </div>
+          <button type="button" class="tbl-info-toggle" aria-label="表格信息" title="表格信息" aria-expanded="false" aria-controls="tbl-info">
+            <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 10.5v6m0-10h.01"/></svg>
+          </button>
           <button type="button" class="tbl-add" data-tbl-action="add">
             <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建记录
           </button>
         </header>
+        <div id="tbl-info" class="tbl-info" hidden>工程与体验组 · 十一月迭代</div>
         <div class="tbl-tools">
           <div class="tbl-view"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M9.5 9.5V20"/></svg><strong>表格</strong><span id="tbl-count" aria-live="polite"></span></div>
           <div class="tbl-actions" role="group" aria-label="视图工具">
@@ -911,8 +886,8 @@
           <figure><i class="guide-action"></i><figcaption>主操作<code>--app-accent</code></figcaption></figure>
           <figure><i class="guide-selection"></i><figcaption>当前选择<code>--app-selected</code></figcaption></figure>
         </div>
-        <section><h2>表格操作</h2><p>新建记录位于标题行；筛选、排序、显示字段和多选放在网格上方。条件摘要跟随对应按钮，筛选后的条数紧邻表格名称。</p><button data-goto="table">查看表格 →</button></section>
-        <section><h2>内容阅读</h2><p>标题和正文使用同一套无衬线字体。桌面通过侧栏查看文档信息，手机把属性折叠在标题下方，为正文保留空间。</p><button data-goto="note">查看文档 →</button></section>
+        <section><h2>表格操作</h2><p>位置、标题和新建记录共用一行。点标题旁的信息键可查看团队与周期，筛选、排序和列设置紧邻网格。</p><button data-goto="table">查看表格 →</button></section>
+        <section><h2>内容阅读</h2><p>文档标题紧邻正文。宽屏可在右栏查属性、大纲和批注，窗口收窄后用「文档侧栏」按需打开。手机阅读时，属性折叠在标题下方。</p><button data-goto="note">查看文档 →</button></section>
         <a href="index.html?v=spec" target="_blank" rel="noopener">查看墨台 v3 原规范 ↗</a>
       </article>
       <template id="inkstand-spec"></template>
@@ -961,6 +936,7 @@
 <script src="settings-preview.js" defer></script>
 <script src="app.js" defer></script>
 <script src="aligned-workspace.js" defer></script>
+<script src="rail-layout.js" defer></script>
 <script src="table-workbench.js" defer></script>
 </body>
 </html>

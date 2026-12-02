@@ -334,6 +334,13 @@
     else (find('[data-row="' + editingId + '"]') || find('[data-tbl-action="add"]')).focus({ preventScroll: true });
   });
 
+  const infoButton = find(".tbl-info-toggle");
+  const info = find("#tbl-info");
+  infoButton.addEventListener("click", () => {
+    info.hidden = !info.hidden;
+    infoButton.setAttribute("aria-expanded", String(!info.hidden));
+  });
+
   // 首页创建的是隔离的示例表，侧栏的迭代计划保留原行序和视图偏好。
   function changeTable(create) {
     if (!create && !originalTable) return;
@@ -354,9 +361,11 @@
     selected.clear();
     const title = create ? "未命名表格" : "迭代计划 · M3";
     find("#tbl-title").textContent = title;
-    root.parentElement.querySelector(".crumb .now").textContent = title;
+    find("#tbl-parent").textContent = create ? "草稿箱" : "产品";
     find(".tbl-scroll").setAttribute("aria-label", title + "网格");
-    find(".tbl-header p").textContent = create ? "新表 · 沿用示例任务字段" : "工程与体验组 / 十一月迭代";
+    info.textContent = create ? "新表 · 沿用示例任务字段" : "工程与体验组 · 十一月迭代";
+    info.hidden = true;
+    infoButton.setAttribute("aria-expanded","false");
     find(".tbl-feedback").textContent = "";
     render();
   }
