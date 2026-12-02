@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 100" fill="none">
+  <defs>
+    <pattern id="paper" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".4" fill="#64725b" opacity=".42"/>
+    </pattern>
+    <path id="slope" d="M-12 79c15-1 23-11 34-14 11-4 14-14 24-17 9-4 10-11 15-15 4 8 9 12 17 15 8 2 11 10 17 14 6 5 12 5 20 14 9 11 19 12 26 19 9 7 20 8 34 13"/>
+    <path id="fore" d="M83 105c14-5 20-15 30-17 12-3 16-13 25-17 13-5 16-16 25-22 11-8 15-20 22-26 5 5 8 17 16 21 9 6 13 18 22 21 13 6 17 16 29 18l20 9"/>
+    <clipPath id="near">
+      <path d="M83 105c14-5 20-15 30-17 12-3 16-13 25-17 13-5 16-16 25-22 11-8 15-20 22-26 5 5 8 17 16 21 9 6 13 18 22 21 13 6 17 16 29 18l20 9v18H83z"/>
+    </clipPath>
+  </defs>
+  <path fill="#e2e6d3" d="M0 0h260v100H0z"/>
+  <circle cx="134" cy="26" r="13.5" fill="#f6f1d6"/>
+  <path d="M-6 68l26-14 14-2 23-15 14 6 21-10 18 8 16-11 13 9 15-12 21 13 25-13 18 9 16-7 38 20v53H-6z" fill="#c1cbb3"/>
+  <path d="M-12 83l27-14 23-9 25-26 22 17 26 17 20-9 19-17 14 6 26 9 23 21 63 10v20H-12z" fill="#92a88f"/>
+  <g stroke="#536e5b" stroke-width=".8" opacity=".85">
+    <use href="#slope"/><use href="#slope" x="-1" y="5"/><use href="#slope" x="-1" y="10"/>
+    <use href="#slope" x="-2" y="15"/><use href="#slope" x="-3" y="21"/>
+    <use href="#slope" x="-5" y="27"/><use href="#slope" x="-6" y="33"/>
+    <use href="#slope" x="-8" y="40"/><use href="#slope" x="-11" y="47"/>
+  </g>
+  <g clip-path="url(#near)">
+    <path fill="#47644f" d="M80 20h195v90H80z"/>
+    <path fill="#657e61" d="m185 23-5 15 3 8-5 9 3 10-4 9 2 6-7 10 1 13-94 7V20z"/>
+    <g stroke="#aebd9b" stroke-width=".85">
+      <use href="#fore" x="-1" y="5"/><use href="#fore" x="-2" y="10"/>
+      <use href="#fore" x="0" y="16"/><use href="#fore" x="-1" y="22"/>
+      <use href="#fore" x="-2" y="28"/><use href="#fore" x="-1" y="35"/>
+      <use href="#fore" x="-4" y="42"/><use href="#fore" x="-4" y="49"/>
+      <use href="#fore" x="-7" y="57"/><use href="#fore" x="-8" y="65"/>
+    </g>
+  </g>
+  <path d="M-5 47h28m5 0h10M100 19h20m26 0h12m59 2h27m-37 5h15" stroke="#809277" stroke-width=".65" opacity=".7"/>
+  <path fill="url(#paper)" d="M0 0h260v100H0z"/>
+</svg>

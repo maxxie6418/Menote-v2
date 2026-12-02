@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="shadcn" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Menote · Android 移动样式 v0.2</title>
+  <link rel="icon" href="../../../src/web/public/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../src/web/src/styles/tokens.css">
+  <link rel="stylesheet" href="preview.css">
+  <link rel="stylesheet" href="covers.css">
+  <link rel="stylesheet" href="panels.css">
+  <script defer src="panels.js"></script>
+  <script defer src="preview.js"></script>
+</head>
+<body>
+  <header class="board-head">
+    <div class="brand"><img src="../../../src/web/public/icon.svg" alt="">Menote <span class="brand-divider"></span><span class="board-label">设计预览</span></div>
+    <div class="head-actions"><span>Android · v0.2</span><button class="theme-btn" data-act="theme" aria-label="切换深浅外观"></button></div>
+  </header>
+  <main class="board">
+    <aside class="catalog">
+      <h1>移动端样式</h1>
+      <p>选择一个界面，在预览中体验。</p>
+      <nav id="catalog-nav" aria-label="原型界面目录"></nav>
+      <a class="old-link" href="../../../wiki/mobile.html">查看 v0.1 原型 <span aria-hidden="true">↗</span></a>
+    </aside>
+    <section class="stage" aria-label="Android 交互预览">
+      <div class="device">
+        <div class="device-status" aria-hidden="true">
+          <span>09:41</span>
+          <span class="status-hardware"><i></i><b></b></span>
+        </div>
+        <div class="screen" id="screen" tabindex="-1"></div>
+        <div id="dock"></div>
+        <nav class="tabbar" id="tabbar" aria-label="底部导航"></nav>
+        <div class="gesture" aria-hidden="true"><i></i></div>
+        <div class="overlay" id="overlay" hidden>
+          <div class="sheet" role="dialog" aria-modal="true" tabindex="-1"></div>
+        </div>
+        <div class="notice" id="notice" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+    <aside class="inspector" aria-label="本屏设计说明">
+      <div class="inspector-label">本屏设计</div>
+      <h2 id="view-title"></h2>
+      <div id="view-spec"></div>
+      <div class="proposal-note">交互使用示例内容，刷新可还原。</div>
+    </aside>
+  </main>
+  <noscript>启用 JavaScript 后可体验移动端交互原型。</noscript>
+</body>
+</html>
