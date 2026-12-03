@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent as ReactDragEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { isMemoryMarkdown, MEMORY_FIELDS, MEMORY_SYSTEM_COLUMNS } from "@menote/shared";
-import { Copy, Filter, GripVertical, Plus, RotateCcw, Trash2 } from "../../icons";
+import { CheckSquare, Copy, Filter, GripVertical, Plus, RotateCcw, Table2, Trash2 } from "../../icons";
 import { confirmDialog } from "../../components/ui/ConfirmDialog";
 import {
   FIELDS_KEY, readDefs, removeDef, renameDef, reorderDefs, splitFrontmatter, writeDef,
@@ -21,6 +21,7 @@ import { readHiddenColumnsSetting, updateHiddenColumnsSetting } from "../../serv
 import { TableColumnVisibility } from "./TableColumnVisibility";
 import { TableRowDetailsPanel } from "./TableRowDetailsPanel";
 import { MemoryRowForm } from "./MemoryRowForm";
+import { TableSort, TableTitleBar, type TableHeading } from "./TableHeader";
 
 interface TableDocumentProps {
   userId: string;
@@ -36,8 +37,7 @@ interface TableDocumentProps {
   readOnly?: boolean;
   /** 只读展示完整 Markdown 源文档；编辑仍通过结构化网格完成（FR-TBL-24）。 */
   showSource?: boolean;
-  /** 文档栏触发新增字段（标题栏快捷入口）。 */
-  addColumnSignal?: number;
+  heading?: TableHeading;
   /** 加密文档没有获批的附件密文上传协议时，禁止走明文附件接口。 */
   allowAttachments?: boolean;
   sealedAttachments?: boolean;
@@ -66,7 +66,7 @@ function removeFirstTable(body: string): string {
 /** 多维表格整页网格（TP2）：列管理 + 行管理 + 类型化单元格编辑；载体永远是标准 GFM（FR-TBL-1）。
  *  字段定义写 YAML `fields:`（FR-TBL-3）；与属性区共用同一套类型与序列化（FR-PROP-4）。
  *  编辑与预览共用这一份网格（FR-TBL-20）：预览只关掉输入入口，不换排版。 */
-export function TableDocument({ userId, itemId, markdown, onChangeMarkdown, onDegrade, onSwitchToNote, readOnly = false, showSource = false, addColumnSignal = 0, allowAttachments = true, sealedAttachments = false }: TableDocumentProps) {
+export function TableDocument({ userId, itemId, markdown, onChangeMarkdown, onDegrade, onSwitchToNote, readOnly = false, showSource = false, heading, allowAttachments = true, sealedAttachments = false }: TableDocumentProps) {
   const { frontText, body } = useMemo(() => splitFrontmatter(markdown), [markdown]);
   const storedDefs = useMemo(() => readDefs(markdown, FIELDS_KEY), [markdown]);
   const table: ParsedTable | undefined = useMemo(() => findTables(body)[0], [body]);
@@ -77,7 +77,6 @@ export function TableDocument({ userId, itemId, markdown, onChangeMarkdown, onDe
 
   const [menuCol, setMenuCol] = useState<number | null>(null);
   const [addingCol, setAddingCol] = useState(false);
-  const seenAddColumnSignal = useRef(addColumnSignal);
   const [renames, setRenames] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [draggingRow, setDraggingRow] = useState<number | null>(null);
@@ -106,12 +105,6 @@ export function TableDocument({ userId, itemId, markdown, onChangeMarkdown, onDe
   const hiddenColumnsLoad = useRef(0);
   const selectAllRef = useRef<HTMLInputElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (addColumnSignal <= seenAddColumnSignal.current) return;
-    seenAddColumnSignal.current = addColumnSignal;
-    if (!readOnly) { setAddingCol(true); setMenuCol(null); setError(null); }
-  }, [addColumnSignal, readOnly]);
 
   useEffect(() => {
     const widths = readTableColumnWidths(userId, itemId);
@@ -696,6 +689,7 @@ export function TableDocument({ userId, itemId, markdown, onChangeMarkdown, onDe
   if (showSource) {
     return (
       <div className="mn-tabledoc mn-tabledoc-source-view" aria-label="多维表格 Markdown 源码">
+        {heading && <TableTitleBar {...heading} />}
         <textarea className="mn-editor-source" aria-label="多维表格 Markdown 源码（只读）" value={markdown} readOnly spellCheck={false} />
       </div>
     );
@@ -704,6 +698,7 @@ export function TableDocument({ userId, itemId, markdown, onChangeMarkdown, onDe
   if (!table && !blank) {
     return (
       <div className="mn-tabledoc" aria-label="多维表格">
+        {heading && <TableTitleBar {...heading} />}
         <div className="mn-tabledoc-degrade" role={readOnly ? "note" : "alert"} data-readonly={readOnly ? "true" : undefined}>
           <p>表格结构无法解析（需要表头行、`---` 分隔行与行首管道符）。</p>
           {!readOnly && (
@@ -719,6 +714,7 @@ export function TableDocument({ userId, itemId, markdown, onChangeMarkdown, onDe
 
   return (
     <div className="mn-tabledoc" aria-label="多维表格" data-readonly={readOnly ? "true" : undefined}>
+      {heading && <TableTitleBar {...heading} onAdd={!readOnly && header.length > 0 ? addRow : undefined} />}
       {table && memoryTable && !readOnly && addingMemory && <MemoryRowForm key={itemId} onClose={() => setAddingMemory(false)} onSave={(values) => {
         applyGrid(table.header, [...table.rows, table.header.map((name) => values[name] ?? "")]);
         setAddingMemory(false);
@@ -726,16 +722,17 @@ export function TableDocument({ userId, itemId, markdown, onChangeMarkdown, onDe
       {error && !addingCol && menuCol === null && <p className="mn-tabledoc-error" role="alert">{error}</p>}
       {header.length > 0 && (
         <div className="mn-tabledoc-bar">
-          <span className="mn-tabledoc-bar-meta">{header.length} 字段 · {(table?.rows ?? []).length} 行</span>
+          <span className="mn-tabledoc-bar-meta"><Table2 aria-hidden="true" /><strong>表格</strong>{table?.rows.length ?? 0} 条记录</span>
           <div className="mn-tabledoc-bar-actions">
             {!readOnly && undoLabel && <button type="button" className="mn-textbtn" onClick={undoLastBulkAction} aria-label={`撤销${undoLabel}`}><RotateCcw aria-hidden="true" />撤销{undoLabel}</button>}
-            <button ref={filterButtonRef} type="button" className="mn-textbtn" aria-expanded={filterOpen} onClick={() => setFilterOpen((open) => !open)}><Filter aria-hidden="true" />筛选</button>
+            <button ref={filterButtonRef} type="button" className="mn-textbtn" aria-expanded={filterOpen}
+              data-active={filterValue !== "" || undefined} onClick={() => setFilterOpen((open) => !open)}><Filter aria-hidden="true" />筛选</button>
+            {!readOnly && table && <TableSort columns={header} activeColumn={sortCol} direction={sortDirection} onSort={sortColumn} onClear={clearSort} />}
             <TableColumnVisibility columns={header} hidden={hiddenColumns} onChange={toggleColumnVisibility} />
-            {!readOnly && sortCol !== null && <button type="button" className="mn-textbtn" onClick={clearSort}>清除排序</button>}
             {!readOnly && (
               <button type="button" className="mn-textbtn" aria-pressed={selectMode}
                 onClick={() => { setSelectMode((open) => !open); setSelectedRows(new Set()); }}>
-                多选
+                <CheckSquare aria-hidden="true" />多选
               </button>
             )}
             {!readOnly && (

@@ -113,7 +113,6 @@
 .m-mobile-document .mn-docbar-structured { display: grid; grid-template-columns: minmax(var(--app-zero), 1fr) auto; gap: var(--app-zero) var(--app-space-8); }
 .m-mobile-document .mn-docbar-structured .mn-docbar-right { display: contents; }
 .m-mobile-document .mn-docbar-structured .mn-docbar-left { gap: var(--app-space-4); }
-.m-mobile-document .mn-docbar-structured .mn-docbar-kind,
 .m-mobile-document .mn-docbar-structured .mn-docbar-div { display: none; }
 .m-mobile-document .mn-docbar-controls { grid-column: 1 / -1; justify-content: space-between; gap: var(--app-zero); flex-wrap: wrap; padding-bottom: var(--app-space-4); }
 .m-mobile-document .mn-savestate { white-space: nowrap; }

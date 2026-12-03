@@ -2,99 +2,117 @@
 :root body { background: var(--app-bg-side); }
 :root .mn-shell { background: var(--app-surface-sunken); }
 :root .mn-sidebar {
-  padding: var(--app-space-10) var(--app-space-10) var(--app-space-8);
-  border-right-color: var(--app-border-subtle);
-  transition: width var(--app-motion-fast) var(--app-ease), padding var(--app-motion-fast) var(--app-ease);
+  padding: var(--app-zero);
+  overflow: hidden;
+  transition: width var(--app-motion-fast) var(--app-ease);
 }
-:root .mn-sb-top { height: var(--app-space-30); margin-bottom: var(--app-space-8); }
-:root .mn-brand { gap: var(--app-space-8); font-family: var(--app-font); font-size: var(--app-size-button); font-weight: var(--app-weight-medium); }
-:root .mn-logo { width: var(--app-space-24); height: var(--app-space-24); }
-:root .mn-formseg { margin: var(--app-space-8) 0 0; padding: var(--app-space-2); gap: var(--app-space-2); background: var(--app-border-subtle); border-radius: var(--app-radius-md); }
-:root .mn-formseg button { height: var(--app-target-min); border-radius: var(--app-radius-sm); font-size: var(--app-size-nav); }
-:root .mn-btn { height: var(--app-space-30); margin: var(--app-space-8) 0 var(--app-space-8); border-radius: var(--app-radius-sm); box-shadow: none; font-size: var(--app-size-nav); }
-:root .mn-memo-hint { height: var(--app-space-30); border-color: var(--app-border); border-radius: var(--app-radius-sm); }
-:root .mn-memo-dock { border-color: var(--app-border); border-radius: var(--app-radius-sm); }
-:root .mn-quick { margin-bottom: var(--app-space-8); }
-/* 侧栏操作区保持连续节奏：避免分段贴住输入框，以及输入框与新建按钮的间距叠加。 */
-:root .mn-sidebar > .mn-formseg { margin-bottom: var(--app-space-8); }
-:root .mn-sidebar > .mn-memo-dock { margin-bottom: var(--app-zero); }
-:root .mn-sidebar > .mn-quick { margin-bottom: var(--app-space-12); }
-:root .mn-quick a { height: var(--app-space-32); flex-direction: column; gap: var(--app-space-2); border-radius: var(--app-radius-sm); font-size: var(--app-size-chip); }
-:root .mn-quick a svg { width: var(--app-space-14); height: var(--app-space-14); }
-:root .mn-queue { gap: var(--app-space-4); margin-bottom: var(--app-space-8); }
-:root .mn-queue a { height: var(--app-space-30); padding-inline: var(--app-space-8); border-radius: var(--app-radius-sm); }
-:root .mn-zone { margin: var(--app-space-8) 0; background: var(--app-border-subtle); }
-:root .mn-queue:has(+ .mn-zone) { margin-bottom: var(--app-zero); }
-:root .mn-tree { gap: var(--app-space-2); margin-bottom: var(--app-space-8); }
-:root .mn-treerow { height: var(--app-space-26); border-radius: var(--app-radius-sm); font-size: var(--app-size-nav); }
-:root .mn-space { height: var(--app-space-26); font-size: var(--app-size-nav); }
+:root .mn-sb-top {
+  flex: none;
+  min-height: var(--app-space-2xl);
+  margin: var(--app-zero);
+  padding-inline: var(--app-space-14) var(--app-space-12);
+}
+:root .mn-brand {
+  gap: var(--app-space-8);
+  font-family: var(--app-font);
+  font-size: var(--app-size-brand);
+  font-weight: var(--app-weight-strong);
+}
+:root .mn-logo { width: var(--app-space-26); height: var(--app-space-26); }
+.mn-sb-scroll {
+  flex: 1;
+  min-width: var(--app-zero);
+  min-height: var(--app-zero);
+  width: var(--app-full-size);
+  overflow-y: auto;
+  padding: var(--app-space-4) var(--app-space-12) var(--app-space-14);
+}
+:root .mn-formseg {
+  margin: var(--app-zero) var(--app-zero) var(--app-space-12);
+  padding: var(--app-space-3);
+  gap: var(--app-space-2);
+  background: var(--app-surface-sunken);
+  border-radius: var(--app-radius-lg);
+}
+:root .mn-formseg button { height: var(--app-target-min); border-radius: var(--app-radius-md); }
+:root .mn-sb-scroll .mn-memo-dock { margin: var(--app-zero); border-radius: var(--app-radius-lg); }
+:root .mn-sb-scroll .mn-btn {
+  width: var(--app-full-size);
+  height: var(--app-cta-height);
+  margin: var(--app-space-6) var(--app-zero) var(--app-space-14);
+  border-radius: var(--app-radius-md);
+  box-shadow: none;
+}
+:root .mn-sb-library {
+  padding-inline: var(--app-space-4);
+  margin-block-end: var(--app-space-4);
+  color: var(--app-fg-subtle);
+  font-size: var(--app-size-chip);
+  font-weight: var(--app-weight-medium);
+}
+:root .mn-quick { margin-block-end: var(--app-space-4); }
+:root .mn-quick a { min-height: var(--app-touch-target); height: auto; flex-direction: column; gap: var(--app-space-4); border-radius: var(--app-radius-md); }
+:root .mn-queue { gap: var(--app-space-4); margin-block-end: var(--app-zero); }
+:root .mn-queue a { height: var(--app-cta-height); padding-inline: var(--app-space-8); border-radius: var(--app-radius-md); }
+:root .mn-zone { margin: var(--app-space-12) var(--app-zero) var(--app-space-6); }
+:root .mn-tree { gap: var(--app-space-2); margin-block-end: var(--app-space-8); }
+:root .mn-treerow { min-height: var(--app-tree-row-height); border-radius: var(--app-radius-md); }
 :root .mn-tree-sublist .mn-treerow { font-size: var(--app-size-nav); }
-:root .mn-treerow.on { background: var(--app-border-subtle); }
-:root .mn-treerow.drop-target, :root .mn-treerow.drop-target.on { background: var(--app-accent-subtle); color: var(--app-accent-fg); outline: var(--app-focus-outline); outline-offset: calc(var(--app-space-2) * -1); }
-:root .mn-tags { gap: var(--app-space-4); }
-:root .mn-sb-foot { gap: var(--app-space-4); border-top-color: var(--app-border-subtle); }
+:root .mn-tags { gap: var(--app-space-2); }
+:root .mn-sb-foot {
+  flex: none;
+  margin: var(--app-zero);
+  gap: var(--app-space-4);
+  padding: var(--app-space-8) var(--app-space-12);
+  border-top-color: var(--app-border);
+  background: var(--app-bg-side);
+}
+:root .mn-sb-foot .mn-foot-user { min-height: var(--app-touch-target); border-radius: var(--app-radius-md); }
 
-/* Desktop collapse is controlled by data-sidebar (rail mode is a separate preference). */
-:root .mn-shell[data-sidebar="collapsed"] .mn-sidebar { width: var(--app-sidebar-collapsed); padding-inline: var(--app-space-7); align-items: center; }
-:root .mn-shell[data-sidebar="collapsed"] .mn-brand { display: none; }
-:root .mn-shell[data-sidebar="collapsed"] .mn-sb-top { justify-content: center; }
-:root .mn-shell[data-sidebar="collapsed"] .mn-sb-top-actions { display: flex; }
-:root .mn-shell[data-sidebar="collapsed"] .mn-formseg,
-:root .mn-shell[data-sidebar="collapsed"] .mn-memo-dock,
-:root .mn-shell[data-sidebar="collapsed"] .mn-quick a span,
-:root .mn-shell[data-sidebar="collapsed"] .mn-queue a span,
-:root .mn-shell[data-sidebar="collapsed"] .mn-zone,
-:root .mn-shell[data-sidebar="collapsed"] .mn-tree,
-:root .mn-shell[data-sidebar="collapsed"] .mn-sechead,
-:root .mn-shell[data-sidebar="collapsed"] .mn-tags,
-:root .mn-shell[data-sidebar="collapsed"] .mn-sidebar-resize { display: none; }
-:root .mn-shell[data-sidebar="collapsed"] .mn-quick,
-:root .mn-shell[data-sidebar="collapsed"] .mn-queue { display: flex; flex-direction: column; align-self: stretch; width: var(--app-full-size); }
-:root .mn-shell[data-sidebar="collapsed"] .mn-quick a,
-:root .mn-shell[data-sidebar="collapsed"] .mn-queue a { justify-content: center; min-height: var(--app-space-32); overflow: hidden; padding: var(--app-space-4); font-size: var(--app-zero); }
-:root .mn-shell[data-sidebar="collapsed"] .mn-quick a svg,
-:root .mn-shell[data-sidebar="collapsed"] .mn-queue a svg { width: var(--app-space-14); height: var(--app-space-14); flex: none; }
-:root .mn-shell[data-sidebar="collapsed"] .mn-btn { width: var(--app-space-34); min-height: var(--app-space-32); padding: var(--app-zero); font-size: var(--app-zero); }
-:root .mn-shell[data-sidebar="collapsed"] .mn-sb-foot { flex-direction: column; justify-content: center; padding-inline: var(--app-zero); }
-:root .mn-shell[data-sidebar="collapsed"] .mn-foot-user { width: var(--app-space-34); flex: none; justify-content: center; padding-inline: var(--app-zero); }
-:root .mn-shell[data-sidebar="collapsed"] .mn-foot-user .mn-foot-user-name,
-:root .mn-shell[data-sidebar="collapsed"] .mn-foot-user .mn-sync,
-:root .mn-shell[data-sidebar="collapsed"] .mn-foot-user .mn-foot-version { display: none; }
+:root[data-skin="shadcn"] .mn-sidebar { border-color: var(--app-border); }
+:root[data-skin="shadcn"] .mn-sidebar .mn-formseg button[aria-pressed="true"] {
+  background: var(--app-seg-active);
+  color: var(--app-accent-fg);
+  font-weight: var(--app-weight-medium);
+}
+:root .mn-shell[data-pointer="fine"] .mn-sb-foot .mn-sidebar-sync:not(.is-collapsed) .mn-sidebar-sync-button {
+  min-height: var(--app-space-22);
+  padding-block: var(--app-space-2);
+}
+:root[data-skin="shadcn"] .mn-sidebar .mn-sechead-t { color: var(--app-fg-subtle); font-weight: var(--app-weight-medium); }
+:root[data-skin="shadcn"] .mn-sb-scroll .mn-queue .hot:not(.on) { background: var(--app-surface-sunken); }
+:root[data-skin="shadcn"] .mn-sb-scroll .mn-queue .hot:not(.on):hover { background: var(--app-hover); }
+:root[data-skin="shadcn"] .mn-sb-scroll .mn-taglink:not(.on) { background: transparent; }
+:root[data-skin="shadcn"] .mn-sb-scroll .mn-taglink:not(.on):hover { background: var(--app-hover); }
+:root[data-skin="shadcn"] :is(.mn-quick a, .mn-queue a, .mn-treerow, .mn-taglink).on:not(.drop-target) {
+  background: var(--app-selected);
+  color: var(--app-fg);
+  font-weight: var(--app-weight-medium);
+  box-shadow: none;
+}
+:root[data-skin="shadcn"] .mn-note-row.on,
+:root[data-skin="shadcn"] .mn-note-card.on { background: var(--app-selected); border-color: var(--app-border); box-shadow: none; }
 
-/* Full sidebar versus book spine. Topic/tag navigation moves into the Note list only in spine mode. */
-:root .mn-shell[data-rail="rail"] .mn-sidebar { width: var(--app-sidebar-collapsed); padding-inline: var(--app-space-7); align-items: center; }
-:root .mn-shell[data-rail="rail"] .mn-brand,
-:root .mn-shell[data-rail="rail"] .mn-sb-top-actions,
-:root .mn-shell[data-rail="rail"] .mn-formseg,
-:root .mn-shell[data-rail="rail"] .mn-memo-hint,
-:root .mn-shell[data-rail="rail"] .mn-btn span,
-:root .mn-shell[data-rail="rail"] .mn-quick a span,
-:root .mn-shell[data-rail="rail"] .mn-queue a span,
-:root .mn-shell[data-rail="rail"] .mn-zone,
-:root .mn-shell[data-rail="rail"] .mn-tree,
-:root .mn-shell[data-rail="rail"] .mn-sechead,
-:root .mn-shell[data-rail="rail"] .mn-tags,
-:root .mn-shell[data-rail="rail"] .mn-foot-user-name,
-:root .mn-shell[data-rail="rail"] .mn-sidebar-resize { display: none; }
-:root .mn-shell[data-rail="rail"] .mn-sb-top { justify-content: center; }
-:root .mn-shell[data-rail="rail"] .mn-quick,
-:root .mn-shell[data-rail="rail"] .mn-queue { display: flex; flex-direction: column; width: var(--app-full-size); }
-:root .mn-shell[data-rail="rail"] .mn-quick a,
-:root .mn-shell[data-rail="rail"] .mn-queue a { justify-content: center; min-height: var(--app-space-32); padding: var(--app-space-4); }
-:root .mn-shell[data-rail="rail"] .mn-quick a,
-:root .mn-shell[data-rail="rail"] .mn-queue a { overflow: hidden; font-size: 0; }
-:root .mn-shell[data-rail="rail"] .mn-quick a svg,
-:root .mn-shell[data-rail="rail"] .mn-queue a svg { flex: none; }
-:root .mn-shell[data-rail="rail"] .mn-quick a svg,
-:root .mn-shell[data-rail="rail"] .mn-queue a svg { width: var(--app-space-14); height: var(--app-space-14); }
-:root .mn-shell[data-rail="rail"] .mn-btn { width: var(--app-space-34); min-height: var(--app-space-32); padding: 0; }
-:root .mn-shell:is([data-layout="full"], [data-layout="compact"])[data-rail="rail"] .mn-btn { font-size: 0; }
-:root .mn-shell:is([data-layout="full"], [data-layout="compact"])[data-rail="rail"] .mn-sidebar .mn-space,
-:root .mn-shell:is([data-layout="full"], [data-layout="compact"])[data-rail="rail"] .mn-sidebar .mn-tree-space { display: none; }
-:root .mn-shell:is([data-layout="full"], [data-layout="compact"])[data-rail="rail"] .mn-foot-user { width: var(--app-space-34); flex: none; justify-content: center; padding-inline: 0; }
-:root .mn-shell:is([data-layout="full"], [data-layout="compact"])[data-rail="rail"] .mn-foot-user .mn-sync,
-:root .mn-shell:is([data-layout="full"], [data-layout="compact"])[data-rail="rail"] .mn-foot-user .mn-foot-version { display: none; }
-:root .mn-shell[data-rail="rail"] .mn-sb-foot { justify-content: center; padding-inline: 0; }
+/* Manual collapse and the desktop rail both retain the primary navigation. */
+:root .mn-shell .mn-sidebar[data-icon-only] { width: var(--app-sidebar-collapsed); padding-inline: var(--app-zero); }
+:root .mn-sidebar[data-icon-only] .mn-sb-top { justify-content: center; padding-inline: var(--app-zero); }
+:root .mn-sidebar[data-icon-only] .mn-sb-top:has(button) .mn-brand,
+:root .mn-sidebar[data-icon-only] .mn-sb-top-actions:empty { display: none; }
+:root .mn-sidebar[data-icon-only] .mn-sb-scroll { padding-inline: var(--app-space-8); scrollbar-gutter: auto; }
+:root .mn-sidebar[data-icon-only] :is(.mn-formseg, .mn-quick, .mn-queue) {
+  display: grid;
+  grid-template-columns: 1fr;
+  margin-block-end: var(--app-space-6);
+}
+:root .mn-sidebar[data-icon-only] .mn-formseg { padding: var(--app-zero); background: transparent; }
+:root .mn-sidebar[data-icon-only] :is(.mn-quick a, .mn-queue a, .mn-btn, .mn-formseg button) {
+  min-height: var(--app-space-34);
+  justify-content: center;
+  padding-inline: var(--app-zero);
+  font-size: var(--app-zero);
+}
+:root .mn-sidebar[data-icon-only] .mn-sb-foot { width: var(--app-full-size); align-items: center; padding-inline: var(--app-zero); }
+:root .mn-sidebar[data-icon-only] .mn-foot-user { width: var(--app-space-34); justify-content: center; padding-inline: var(--app-zero); }
 
 :root .mn-listcol { background: var(--app-surface); }
 :root .mn-listhead { min-height: var(--app-topbar-height); padding: 0 var(--app-space-14); }
@@ -108,13 +126,4 @@
 :root .mn-list-navigation-tags button.on { color: var(--app-accent-fg); background: var(--app-accent-subtle); }
 :root .mn-list-navigation-tags p { color: var(--app-fg-faint); font-size: var(--app-size-chip); }
 
-:root .mn-shell:is([data-layout="tablet"], [data-layout="mobile"])[data-rail="rail"] .mn-sidebar { width: min(var(--app-drawer-width), calc(var(--app-viewport-width) - var(--app-space-24))); padding: var(--app-space-12) var(--app-space-10); align-items: stretch; }
-:root .mn-shell:is([data-layout="tablet"], [data-layout="mobile"])[data-rail="rail"] .mn-brand,
-:root .mn-shell:is([data-layout="tablet"], [data-layout="mobile"])[data-rail="rail"] .mn-sb-top-actions,
-:root .mn-shell:is([data-layout="tablet"], [data-layout="mobile"])[data-rail="rail"] .mn-formseg,
-:root .mn-shell:is([data-layout="tablet"], [data-layout="mobile"])[data-rail="rail"] .mn-memo-hint,
-:root .mn-shell:is([data-layout="tablet"], [data-layout="mobile"])[data-rail="rail"] .mn-zone,
-:root .mn-shell:is([data-layout="tablet"], [data-layout="mobile"])[data-rail="rail"] .mn-tree,
-:root .mn-shell:is([data-layout="tablet"], [data-layout="mobile"])[data-rail="rail"] .mn-sechead,
-:root .mn-shell:is([data-layout="tablet"], [data-layout="mobile"])[data-rail="rail"] .mn-tags { display: initial; }
 :root .mn-shell:is([data-layout="tablet"], [data-layout="mobile"])[data-rail="rail"] .mn-list-navigation { display: none; }

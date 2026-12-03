@@ -7,6 +7,7 @@ export type NoteInspectorDiscussionTab = "annotations" | "scripts";
 
 interface NoteInspectorProps {
   open: boolean;
+  drawer: boolean;
   onClose: () => void;
   infoTab: NoteInspectorInfoTab;
   onInfoTabChange: (tab: NoteInspectorInfoTab) => void;
@@ -18,14 +19,14 @@ interface NoteInspectorProps {
   versions: ReactNode;
 }
 
-export function NoteInspector({ open, onClose, infoTab, onInfoTabChange, discussionTab, onDiscussionTabChange, properties, outline, annotations, versions }: NoteInspectorProps) {
+export function NoteInspector({ open, drawer, onClose, infoTab, onInfoTabChange, discussionTab, onDiscussionTabChange, properties, outline, annotations, versions }: NoteInspectorProps) {
   const inspectorRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const inspector = inspectorRef.current;
     const close = closeRef.current;
-    if (!open || !inspector || !close?.getClientRects().length) return;
+    if (!drawer || !open || !inspector || !close) return;
     const previous = document.activeElement;
     if (!inspector.contains(previous)) close.focus();
 
@@ -53,15 +54,15 @@ export function NoteInspector({ open, onClose, infoTab, onInfoTabChange, discuss
         previous.focus();
       }
     };
-  }, [open, onClose]);
+  }, [drawer, open, onClose]);
 
   return (
     <>
-      <button type="button" tabIndex={-1} className="mn-doc-inspector-backdrop" aria-label="关闭文档侧栏" onClick={onClose} />
-      <aside ref={inspectorRef} id="mn-doc-inspector" className="mn-doc-inspector" aria-label="文档侧栏">
-        <header className="mn-inspector-mobile-head">
+      {drawer && open && <button type="button" tabIndex={-1} className="mn-doc-inspector-backdrop" aria-label="关闭文档侧栏" onClick={onClose} />}
+      <aside ref={inspectorRef} id="mn-doc-inspector" className="mn-doc-inspector" aria-label="文档侧栏" hidden={!open}>
+        <header className="mn-inspector-head">
           <strong>文档侧栏</strong>
-          <button ref={closeRef} type="button" className="mn-iconbtn" aria-label="关闭侧栏" onClick={onClose}><X aria-hidden="true" /></button>
+          <button ref={closeRef} type="button" className="mn-iconbtn" aria-label="关闭文档侧栏" onClick={onClose}><X aria-hidden="true" /></button>
         </header>
         <div className="mn-inspector-scroll">
           {properties ? (

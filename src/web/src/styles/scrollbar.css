@@ -78,7 +78,7 @@ html::-webkit-scrollbar {
    实测：无 gutter 时溢出态右缘 x=290 / 不溢出态 x=300；有 gutter 时两者均为 290
    （10px 槽时期；改 9px 后两边同宽同步收窄，差值关系不变）。
    仅施加于纵向主滚动区：横向滚动容器（代码块、宽表格）与小型滚动区不需要。 */
-.mn-sidebar,
+.mn-sb-scroll,
 .mn-notelist,
 .mn-docbody,
 .mn-editor-host,

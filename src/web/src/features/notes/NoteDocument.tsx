@@ -63,6 +63,7 @@ interface NoteDocumentProps {
   topics: TopicNode[];
   onBack: () => void;
   showBack: boolean;
+  dockInspector?: boolean;
   crumb: string;
   /** 清单右键「AI 概述」：加载笔记后打开对话框。 */
   openSummaryToken?: number;
@@ -72,17 +73,23 @@ interface NoteDocumentProps {
 type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "error"; message: string };
 
 /** 文档区（FR-EDT-1/2 源码形态：编辑/预览两常驻模式；自动保存静默后台化，NFR-10）。 */
-export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, openSummaryToken, onSummaryRequestConsumed }: NoteDocumentProps) {
+export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, dockInspector = false, openSummaryToken, onSummaryRequestConsumed }: NoteDocumentProps) {
   const item = useItem(userId, noteId);
   const [editorHost, setEditorHost] = useState<HTMLDivElement | null>(null);
   const outlineHostRef = useMemo(() => ({ current: editorHost }), [editorHost]);
   const previewHostRef = useRef<HTMLDivElement>(null);
   const [versionRows, setVersionRows] = useState<VersionRow[]>([]);
-  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [inspectorPreference, setInspectorOpen] = useState<boolean>();
+  const inspectorOpen = inspectorPreference ?? dockInspector;
+  const inspectorToggle = useRef<HTMLButtonElement>(null);
   const [inspectorInfoTab, setInspectorInfoTab] = useState<NoteInspectorInfoTab>("properties");
   const [inspectorDiscussionTab, setInspectorDiscussionTab] = useState<NoteInspectorDiscussionTab>("annotations");
   const inspectorPropertiesRef = useRef<HTMLDivElement>(null);
-  const closeInspector = useCallback(() => setInspectorOpen(false), []);
+  const closeInspector = useCallback(() => {
+    setInspectorOpen(false);
+    inspectorToggle.current?.focus();
+  }, []);
+  const dismissInspectorDrawer = () => { if (!dockInspector) closeInspector(); };
   const [selectedQuote, setSelectedQuote] = useState("");
   const [annotationOpen, setAnnotationOpen] = useState(false);
   const [annotationId, setAnnotationId] = useState<string | null>(null);
@@ -141,7 +148,6 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
     }).catch(() => {}).finally(() => { if (active) setModeReady(true); });
     return () => { active = false; };
   }, [userId, noteId]);
-  const [tableAddColumnSignal, setTableAddColumnSignal] = useState(0);
   const [editorKind, setEditorKind] = useState<EditorKind>("wysiwyg");
   const editorKindRef = useRef(editorKind);
   editorKindRef.current = editorKind;
@@ -549,7 +555,7 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
   const contentCharacters = docSplit.body.length;
   const itemPlace = item.topicId ? topics.find((row) => row.id === item.topicId)?.name : item.source === "manual" ? "草稿箱" : "收件箱";
   const groupPlace = item.groupId ? topics.find((row) => row.id === item.groupId)?.name : null;
-  const documentCrumb = [itemPlace || crumb, groupPlace, (title ?? item.title)?.trim() || "无标题"].filter(Boolean).join(" / ");
+  const documentCrumb = [itemPlace || crumb, groupPlace].filter(Boolean).join(" / ");
   // 模板选择块：仅空白种子期浮出；落了笔（dirtyTick）或已点选就不再打扰编辑。
   const showFormChooser = !isTableDoc && isConvertibleBlankDraft(item) && dirtyTick === 0 && !templatePicked;
 
@@ -622,28 +628,28 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
     setPropsPlacement("top");
     void updateAppearance(userId, { propsPos: "top" });
   };
+  const docTitle = <DocTitle key={item.id} value={title ?? item.title ?? ""} onChange={setTitle}
+    onCommit={() => { if (title !== null) void flushTitle(title); }} />;
+  const tableInfo = isTableDoc && plain && <>
+    <NoteTags item={item} onChange={changeTags} />
+    <PropertyPanel userId={userId} markdown={draft ?? plain.markdown} onSave={saveFullMarkdown} />
+  </>;
 
-  return (
-    <article className="mn-doc" aria-label="文档区" data-form={isTableDoc ? "table" : "note"} data-mode={mode} data-editor={isTableDoc ? undefined : editorKind} data-focus={focusMode || undefined} data-inspector-open={inspectorOpen || undefined}
-      onMouseUpCapture={(event) => { if (!(event.target instanceof Element) || !event.target.closest(".mn-doc-inspector")) captureSelectedQuote(event.target); }}
-      onSelectCapture={(event) => { if (!(event.target instanceof Element) || !event.target.closest(".mn-doc-inspector")) captureSelectedQuote(event.target); }}
-      onKeyUpCapture={(event) => { if (event.target instanceof Element && event.target.closest(".mn-editor-host")) captureSelectedQuote(event.target); }}>
-      <DocBar
-        crumb={documentCrumb} showBack={showBack} onBack={onBack} note={!isTableDoc}
+  const documentBar = (
+    <DocBar
+        crumb={isTableDoc ? "" : documentCrumb} showBack={showBack} onBack={onBack}
         mode={mode} onMode={switchMode} inert={encrypting} actionsDisabled={!modeReady}
         status={<DocSyncStatus userId={userId} itemId={item.id} saving={saveState.kind === "saving"} dirty={dirtyTick > savedTick} saveError={saveState.kind === "error"} onRetrySave={() => { void flush(); }} />}
         before={(
           <>
             <span className="mn-docbar-div" aria-hidden="true" />
-            {!isTableDoc && <button type="button" className="mn-iconbtn mn-doc-inspector-toggle" aria-label={inspectorOpen ? "关闭文档侧栏" : "打开文档侧栏"} title="文档侧栏" aria-expanded={inspectorOpen} aria-controls="mn-doc-inspector" onClick={() => setInspectorOpen((open) => !open)}><ListTree aria-hidden="true" /></button>}
+            {!isTableDoc && <button ref={inspectorToggle} type="button" className="mn-iconbtn mn-doc-inspector-toggle" aria-label={inspectorOpen ? "收起文档侧栏" : "打开文档侧栏"} title="文档侧栏" aria-expanded={inspectorOpen} aria-controls="mn-doc-inspector" onClick={() => setInspectorOpen(!inspectorOpen)}><ListTree aria-hidden="true" /></button>}
             <button type="button" className="mn-iconbtn" aria-label={focusMode ? "退出专注模式" : "专注模式"} title={focusMode ? "退出专注模式（Esc）" : "专注模式"} aria-pressed={focusMode} onClick={() => setFocusMode((value) => !value)}><Focus /></button>
           </>
         )}
         after={(
           <>
-            {/* 表格在预览态没有内容动作，此时不画分隔线，避免只剩一条孤线加「更多」。 */}
-            {(!isTableDoc || mode === "edit") && <span className="mn-docbar-div" aria-hidden="true" />}
-            {isTableDoc && mode === "edit" && <button type="button" className="mn-iconbtn" aria-label="添加字段" title="添加字段" onClick={() => setTableAddColumnSignal((value) => value + 1)}><Plus aria-hidden="true" /></button>}
+            {!isTableDoc && <span className="mn-docbar-div" aria-hidden="true" />}
             {!isTableDoc && (
               <button type="button" className="mn-iconbtn" aria-label="插入附件" title="按附件设置上传并插入文件" disabled={uploading} onClick={() => fileInputRef.current?.click()}>
                 <Paperclip />
@@ -699,7 +705,14 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
             </span>
           </>
         )}
-      />
+    />
+  );
+  return (
+    <article className="mn-doc" aria-label="文档区" data-form={isTableDoc ? "table" : "note"} data-mode={mode} data-editor={isTableDoc ? undefined : editorKind} data-focus={focusMode || undefined} data-inspector={dockInspector ? "docked" : "drawer"}
+      onMouseUpCapture={(event) => { if (!(event.target instanceof Element) || !event.target.closest(".mn-doc-inspector")) captureSelectedQuote(event.target); }}
+      onSelectCapture={(event) => { if (!(event.target instanceof Element) || !event.target.closest(".mn-doc-inspector")) captureSelectedQuote(event.target); }}
+      onKeyUpCapture={(event) => { if (event.target instanceof Element && event.target.closest(".mn-editor-host")) captureSelectedQuote(event.target); }}>
+      {!isTableDoc && documentBar}
       <div className="mn-doc-frame" inert={encrypting}>
       <div className="mn-docbody" ref={notePosition.scrollerRef}>
         <div className="mn-doc-main">
@@ -710,31 +723,26 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
             <button type="button" className="mn-textbtn" onClick={() => { void discardRecovery(item.id); setRecoveryText(null); }}>丢弃</button>
           </p>
         )}
-        <DocTitle
-          key={item.id}
-          value={title ?? item.title ?? ""}
-          onChange={setTitle}
-          onCommit={() => { if (title !== null) void flushTitle(title); }}
-        />
-        <div className="mn-doc-meta" aria-label="文档信息">
-          {!isTableDoc && <div className="mn-doc-meta-details">
+        {!isTableDoc && docTitle}
+        {(!isTableDoc || clipSource) && <div className="mn-doc-meta" aria-label="文档信息">
+          {!isTableDoc && <><div className="mn-doc-meta-details">
             <time dateTime={new Date(item.createdAt).toISOString()}>{formatDocumentDate(item.createdAt)}</time>
             <span aria-hidden="true">·</span>
             <span>更新于 {formatDocumentUpdate(item.updatedAt)}</span>
             <span aria-hidden="true">·</span>
             <span>{contentCharacters.toLocaleString("zh-CN")} 字符</span>
-          </div>}
-          <NoteTags item={item} onChange={changeTags} />
+          </div>
+          <NoteTags item={item} onChange={changeTags} /></>}
           {clipSource && <div className="mn-clip-source">
             <span title={clipSource.host}>剪藏自 {clipSource.host}</span>
             <a href={clipSource.url} target="_blank" rel="noreferrer">打开原网页</a>
             <button type="button" className="mn-textbtn" onClick={() => void navigator.clipboard.writeText(clipSource.url)}>复制原链接</button>
           </div>}
-        </div>
+        </div>}
         {conflictOf && item.content.scope === "plain" && (
           <ConflictCompare userId={userId} copy={item} original={conflictSource} copyText={draft ?? item.content.markdown} onKeptOriginal={onBack} />
         )}
-        {plain && propsPos === "top" && (
+        {!isTableDoc && plain && propsPos === "top" && (
           <PropertyPanel
             userId={userId}
             itemId={item.type === "note" ? item.id : undefined}
@@ -755,7 +763,7 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
             onSwitchToNote={switchToNoteForm}
             readOnly={mode === "preview"}
             showSource={tableSourceOpen}
-            addColumnSignal={tableAddColumnSignal}
+            heading={{ title: docTitle, path: documentCrumb, details: tableInfo, actions: documentBar }}
           />
         )}
         {plain && modeReady && mode === "edit" && !isTableDoc && (
@@ -788,6 +796,7 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
       {!isTableDoc && (
         <NoteInspector
           open={inspectorOpen}
+          drawer={!dockInspector}
           onClose={closeInspector}
           infoTab={inspectorInfoTab}
           onInfoTabChange={setInspectorInfoTab}
@@ -796,7 +805,7 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
           properties={propsPos === "side" && <div ref={inspectorPropertiesRef}>
             <PropertyPanel active={inspectorInfoTab === "properties"} userId={userId} itemId={item.id} markdown={draft ?? plain.markdown} onSave={saveFullMarkdown} onMoveToTop={movePropertiesToTop} />
           </div>}
-          outline={<OutlinePanel hostRef={mode === "preview" ? previewHostRef : outlineHostRef} kind={mode === "preview" ? "preview" : editorKind} variant="inspector" onNavigate={closeInspector} />}
+          outline={<OutlinePanel hostRef={mode === "preview" ? previewHostRef : outlineHostRef} kind={mode === "preview" ? "preview" : editorKind} variant="inspector" onNavigate={dismissInspectorDrawer} />}
           annotations={(
             <section className="mn-inspector-section mn-inspector-marginalia" aria-label="页边注">
               <header className="mn-inspector-section-head"><span>{marginalia.length} 条批注</span></header>
@@ -814,12 +823,13 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
             </section>
           )}
           versions={(
-            <section className="mn-inspector-section mn-inspector-versions" aria-label="版本">
-              <header className="mn-inspector-section-head"><h2 className="mn-inspector-heading">版本</h2><button type="button" className="mn-textbtn" onClick={() => { closeInspector(); setHistory(true); }}>查看全部版本</button></header>
-              {versionRows.length === 0 ? <p className="mn-outline-empty">保存后会在这里保留版本记录</p> : versionRows.slice(0, 3).map((version) => <button type="button" className="mn-inspector-version" key={version.id} onClick={() => { closeInspector(); setHistory(true); }}>
+            <details className="mn-inspector-section mn-inspector-versions">
+              <summary className="mn-inspector-heading">版本历史</summary>
+              {versionRows.length === 0 ? <p className="mn-outline-empty">保存后会在这里保留版本记录</p> : versionRows.slice(0, 3).map((version) => <button type="button" className="mn-inspector-version" key={version.id} onClick={() => { dismissInspectorDrawer(); setHistory(true); }}>
                 <time dateTime={new Date(version.createdAt).toISOString()}>{formatDocumentUpdate(version.createdAt)}</time><span>{version.reason === "manual" ? "手动保存" : version.reason === "restore" ? "恢复前存档" : version.reason === "session" ? "会话存档" : "自动保存"}</span>
               </button>)}
-            </section>
+              <button type="button" className="mn-textbtn" onClick={() => { dismissInspectorDrawer(); setHistory(true); }}>查看全部版本</button>
+            </details>
           )}
         />
       )}
@@ -922,7 +932,6 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
 
 interface DocBarProps {
   crumb: string;
-  note?: boolean;
   showBack: boolean;
   onBack: () => void;
   mode: "edit" | "preview";
@@ -938,7 +947,7 @@ interface DocBarProps {
 
 /* 文档栏（2026-11-13 重排）：左面包屑，右侧三组——状态 / 视图（检查器·专注·模式）/ 动作（附件·更多）。
    分段只表达编辑与预览两种常驻形态；源码是低频形态，留在「更多」里。 */
-function DocBar({ crumb, note, showBack, onBack, mode, onMode, actionsDisabled, inert, status, before, after }: DocBarProps) {
+function DocBar({ crumb, showBack, onBack, mode, onMode, actionsDisabled, inert, status, before, after }: DocBarProps) {
   return (
     <div className="mn-docbar mn-docbar-structured" inert={inert}>
       <span className="mn-docbar-left">
@@ -947,7 +956,6 @@ function DocBar({ crumb, note, showBack, onBack, mode, onMode, actionsDisabled, 
             <ChevronLeft />
           </button>
         )}
-        {note && <span className="mn-docbar-kind">NOTE<span aria-hidden="true">——</span></span>}
         <span className="mn-crumb" title={crumb}>{crumb}</span>
       </span>
       <span className="mn-docbar-right">

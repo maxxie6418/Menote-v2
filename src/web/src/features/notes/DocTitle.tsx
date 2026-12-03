@@ -29,11 +29,18 @@ export function DocTitle({
     element.style.height = `${element.scrollHeight}px`;
   };
 
-  // 内容变化时重算高度；窗口或阅读宽度档位变化会改变行宽，也要重算
   useLayoutEffect(fit, [value]);
   useLayoutEffect(() => {
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    let width = element.clientWidth;
+    const resize = new ResizeObserver(() => {
+      if (element.clientWidth === width) return;
+      width = element.clientWidth;
+      fit();
+    });
+    resize.observe(element);
+    return () => resize.disconnect();
   }, []);
 
   return (

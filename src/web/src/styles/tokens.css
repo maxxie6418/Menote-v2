@@ -74,6 +74,7 @@
   --app-weight-regular: 400;
   --app-weight-serif: 500;
   --app-weight-medium: 600;
+  --app-weight-strong: 700;
   --app-leading-nav: 1.2;
   --app-leading-body: 1.6;
   --app-leading-title: 1.2;
@@ -585,6 +586,8 @@
 :root {
   --app-doc-side-width: 9.25rem;   /* 148px 页边注 */
   --app-doc-inspector-width: 17rem;
+  --app-table-path-width: 10rem;
+  --app-table-info-width: min(26rem, calc(100vw - var(--app-space-24)));
   --app-inspector-tab-height: 2.5rem;
   --app-inspector-prop-height: 2.25rem;
   --app-inspector-prop-label: 33%;
@@ -898,6 +901,7 @@
    - 值在此处显式写全（不走 var 链）：hover/selected 需要各自的暖度，一个 shadcn 原语装不下。 */
 :root[data-skin="shadcn"] {
   --radius: .625rem;
+  --app-doc-inspector-width: 15rem;
   /* shadcn/ui 基础色板：primary 由中性改橙，default/link 按钮随之呼应 logo。 */
   --background: #fffefc; --foreground: #1c1b18;
   --primary: #f6821f; --primary-foreground: #241505;
@@ -924,20 +928,17 @@
   --app-radius-lg: var(--radius);
 }
 :root[data-skin="shadcn"][data-theme="dark"] {
-  /* 变更轨迹：2026-11-16 曾提亮到 .175 并带微冷倾向（hue 255）解决"深色底过黑"；
-     2026-11-17 方案 B 定稿把中性回拉到近中性微暖（R≥B、通道差 1–5，不再发闷），
-     并把前景从近白压到 #dcdcd7（正文/背景约 11:1，去掉刺眼感，仍高于 AAA 7:1）。
-     橙强调 #f6821f / #fbad41 两轮均未动。 */
-  --background: #232322; --foreground: #dcdcd7;
+  /* TP6 v3 双端共用的暖灰深色表面。 */
+  --background: #1b1b1a; --foreground: #dcdcd7;
   --primary: #f6821f; --primary-foreground: #1a1208;
-  --secondary: #34342f; --secondary-foreground: #dcdcd7;
-  --muted: #30302d; --muted-foreground: #aeaea9;
+  --secondary: #2c2c28; --secondary-foreground: #dcdcd7;
+  --muted: #282826; --muted-foreground: #aeaea9;
   --accent: #302e2b; --accent-foreground: #fbad41;
   --destructive: #f2b8b5; --border: rgba(255, 255, 255, .1);
   --input: rgba(255, 255, 255, .15); --ring: rgba(246, 130, 31, .4);
-  --app-surface: #232322; --app-bg-side: #2b2b29;
-  --app-surface-sunken: #34342f; --app-raised-on-side: #2b2b29;
-  --app-seg-active: #34342f; --app-selected: #302e2b; --app-hover: #30302d;
+  --app-surface: var(--background); --app-bg-side: #232321;
+  --app-surface-sunken: var(--secondary); --app-raised-on-side: var(--app-bg-side);
+  --app-seg-active: var(--app-surface-sunken); --app-selected: var(--accent); --app-hover: var(--muted);
   --app-border: rgba(255, 255, 255, .1); --app-border-subtle: rgba(255, 255, 255, .07);
   --app-fg: #dcdcd7; --app-fg-muted: #aeaea9;
   --app-fg-subtle: #979792; --app-fg-faint: #8a8a85;
@@ -945,8 +946,8 @@
   --app-accent-text: #1a1208; --app-accent-fg: #fbad41;
   --app-accent-subtle: #3a2716; --app-accent-soft: rgba(246, 130, 31, .26);
   --app-link: #fbad41; --app-danger: var(--destructive);
-  --app-surface-raised: #232322; --app-canvas-bg: #232322;
-  --app-paper-bg: #232322; --app-paper-fg: #dcdcd7; --app-paper-border: rgba(255, 255, 255, .1);
+  --app-surface-raised: #20201f; --app-canvas-bg: var(--app-surface);
+  --app-paper-bg: var(--app-surface); --app-paper-fg: var(--app-fg); --app-paper-border: var(--app-border);
 }
 
 .mn-editor-host[data-font-size="80"] { --app-editor-font-scale: .8; }
