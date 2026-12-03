@@ -364,6 +364,7 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
       account={account}
       layout={layout}
       collapsed={collapsed && (layout === "compact" || layout === "full")}
+      rail={railMode === "rail"}
       drawerOpen={drawerOpen}
       section={section}
       onOpenPrivate={() => setPrivateGate(true)}
@@ -608,6 +609,7 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
             topics={topics}
             onBack={() => { setMobilePane("list"); setNoteId(null); navigate(sectionRoute(section), true); }}
             showBack={layout === "tablet" || isTopic}
+            dockInspector={layout === "full"}
             crumb={title}
             openSummaryToken={summaryRequest?.id === noteId ? summaryRequest.token : undefined}
             onSummaryRequestConsumed={(token) => setSummaryRequest((current) => current?.token === token && current.id === noteId ? null : current)}

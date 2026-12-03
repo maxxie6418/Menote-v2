@@ -1,0 +1,75 @@
+/* 候选桌面主题直接读取移动原型使用的 shadcn 色板。 */
+:root[data-skin="shadcn"][data-theme] {
+  --rail-bg: var(--app-bg-side);
+  --panel-bg: var(--app-surface);
+  --canvas-bg: var(--app-surface);
+  --sheet-bg: var(--app-paper-bg);
+  --raise-bg: var(--app-surface-raised);
+  --ink: var(--app-fg);
+  --ink-2: var(--app-fg-muted);
+  --ink-3: var(--app-fg-subtle);
+  --ink-4: var(--app-fg-subtle);
+  --line-faint: var(--app-border-subtle);
+  --line: var(--app-border);
+  --line-strong: color-mix(in srgb, var(--app-fg-subtle) 36%, var(--app-border));
+  --accent: var(--app-accent);
+  --on-accent: var(--app-accent-text);
+  --accent-ink: var(--app-accent-fg);
+  --accent-soft: var(--app-accent-subtle);
+  --accent-line: color-mix(in srgb, var(--app-accent) 50%, var(--app-border));
+  --font-sans: var(--app-font);
+  --font-serif: var(--app-font);
+  --font-mono: var(--app-font-mono);
+  --r-1: var(--app-radius-sm);
+  --r-2: var(--app-radius-md);
+  --r-3: var(--app-radius-lg);
+  --r-4: var(--app-radius-xl);
+  --shadow-pop: 0 var(--app-space-8) var(--app-space-24) color-mix(in srgb, var(--app-fg) 12%, transparent);
+  --shadow-sheet: var(--shadow-pop);
+  --paper-shadow: none;
+  --noise-op: 0;
+}
+:root[data-skin="shadcn"] .app .rail { border-right-color:var(--app-border); }
+:root[data-skin="shadcn"] .sb-brand .bm {
+  background:url("../../../src/web/public/icon.svg") center / contain no-repeat;
+  color:transparent; border:0; box-shadow:none;
+}
+:root[data-skin="shadcn"] .sb-brand .bn {
+  font-size:var(--app-size-brand); font-weight:700; letter-spacing:-.04em;
+}
+:root[data-skin="shadcn"] .sb-seg { background:var(--app-surface-sunken); border-radius:var(--r-3); }
+:root[data-skin="shadcn"] .sb-seg button { border-radius:var(--r-2); }
+:root[data-skin="shadcn"] :is(.sb-seg,.seg) button.is-on {
+  color:var(--accent-ink); background:var(--app-seg-active); box-shadow:inset 0 0 0 1px var(--line);
+}
+:root[data-skin="shadcn"] :is(.sb-row,.lst-item).is-on {
+  color:var(--ink); background:var(--app-selected); font-weight:600;
+}
+:root[data-skin="shadcn"] :is(.sb-new,.btn--primary,.composer-send .go,.mt-send,.mq-publish,.memo-inline-publish,.home-drop-bar .send,.cal .d.today) {
+  color:var(--on-accent); background:var(--accent); border-radius:var(--r-2); box-shadow:none;
+}
+:root[data-skin="shadcn"] .sb-new .kbd { color:var(--on-accent); border-color:currentColor; }
+:root[data-skin="shadcn"] .btn--danger { background:var(--app-danger); color:var(--app-surface); }
+:root[data-skin="shadcn"] .home-drop { border-radius:var(--r-4); box-shadow:none; }
+:root[data-skin="shadcn"] .paper { border:0; background:var(--sheet-bg); box-shadow:none; }
+:root[data-skin="shadcn"] .paper::before { display:none; }
+:root[data-skin="shadcn"] :is(.home-greet,.doc-title) { letter-spacing:-.035em; }
+:root[data-skin="shadcn"] .app .t-label { letter-spacing:.015em; }
+:root[data-skin="shadcn"] .sb-foot .av { background:var(--accent-soft); color:var(--accent-ink); }
+.unified-spec, :root[data-skin="shadcn"] .inkstand-spec { display:none; }
+:root[data-skin="shadcn"] .unified-spec {
+  display:block; max-width:55rem; margin-inline:auto;
+  padding:var(--app-space-2xl) var(--app-space-24) 5rem;
+}
+.unified-spec h1 { font-size:var(--app-font-title); letter-spacing:-.035em; }
+.unified-spec h2 { font-size:var(--app-size-brand); }
+.unified-spec p { max-width:54ch; margin-block:var(--app-space-8); font-size:var(--app-size-body); line-height:var(--md-body-leading); color:var(--ink-2); }
+.guide-colors { display:grid; grid-template-columns:repeat(auto-fit,minmax(8rem,1fr)); gap:var(--app-space-12); margin-block:var(--app-space-24); }
+.guide-colors i { display:block; height:var(--app-space-2xl); border:1px solid var(--line); border-radius:var(--r-3); }
+.guide-colors figcaption { margin-top:var(--app-space-8); font-weight:600; }
+.guide-colors code { display:block; font:normal var(--app-font-small) var(--font-mono); color:var(--ink-3); }
+.guide-paper { background:var(--app-surface); } .guide-side { background:var(--app-bg-side); }
+.guide-action { background:var(--app-accent); } .guide-selection { background:var(--app-selected); }
+.unified-spec section { border-block-start:1px solid var(--line); padding-block:var(--app-space-18); }
+.unified-spec :is(button,a) { color:var(--accent-ink); text-underline-offset:var(--app-space-4); }
+.unified-spec button { min-height:var(--app-touch-target); }

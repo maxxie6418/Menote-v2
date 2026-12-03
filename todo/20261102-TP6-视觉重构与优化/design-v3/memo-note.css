@@ -729,7 +729,7 @@
   border-left: 1px solid var(--line); transition: .12s; line-height: 1.5;
 }
 .outline a:hover { color: var(--ink); }
-.outline a.is-on { color: var(--ink); border-left-color: var(--accent); font-weight: 500; }
+.outline a.is-on { color: var(--ink); background: var(--accent-soft); font-weight: 600; }
 .outline a.lvl2 { padding-left: 21px; font-size: 11.5px; color: var(--ink-4); }
 .cmt-reply { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 6px 8px; border: 1px solid var(--line-faint); border-radius: var(--r-1); font-size: 11px; color: var(--ink-4); }
 .cmt-reply:hover { border-color: var(--line); color: var(--ink-3); }

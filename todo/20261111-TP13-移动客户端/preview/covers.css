@@ -1,0 +1,26 @@
+/* 收藏中的示例插画。图片只包含装帧图形，笔记标题由卡片排版。 */
+.cover-paper {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.cover-paper[data-cover="ridge"] {
+  background-color: var(--app-surface-sunken);
+  background-image: url("ridge.svg");
+}
+
+.cover-paper[data-cover="light"] {
+  background-color: var(--app-selected);
+  background-image: url("arcade.svg");
+}
+
+.cover-paper[data-cover="grid"] {
+  background-color: var(--app-surface-sunken);
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 var(--app-space-12), var(--app-border) var(--app-space-12) var(--app-space-14)),
+    repeating-linear-gradient(90deg, transparent 0 var(--app-space-12), var(--app-border) var(--app-space-12) var(--app-space-14));
+}

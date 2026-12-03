@@ -1,6 +1,5 @@
 import { Clock, FileText, Home, Inbox, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Plus, Star, StickyNote, Trash2 } from "../icons";
 import { useEffect, useRef, useState } from "react";
-import type { AuthUser } from "@menote/shared";
 import type { LayoutMode } from "../lib/layout";
 import { getDensityScale } from "../lib/density";
 import type { BrowseSection } from "../services/contentHooks";
@@ -19,6 +18,7 @@ interface SidebarProps {
   account: { username: string; role: "owner" | "member" };
   layout: LayoutMode;
   collapsed: boolean;
+  rail: boolean;
   drawerOpen: boolean;
   section: BrowseSection;
   onSelectSection: (section: BrowseSection) => void;
@@ -36,14 +36,9 @@ interface SidebarProps {
 const isSection = (section: BrowseSection, kind: BrowseSection["kind"]): boolean =>
   section.kind === kind;
 
-/* 侧栏（2026-11-03 定稿，DESIGN §4.1 / §5.5 同步）：
-   顶部次序不变（品牌 / 视图切换 / 快速输入 / 新建笔记）；一个橙色只出现一次，材质靠 1px 上下内阴影。
-   回看三项改为并排三格（无填充，悬停浮底）；收件箱、草稿箱并排两格（凹槽底，收件箱上强调浅底），
-   计数右对齐等宽。工作区与内容区之间一条发丝线。
-   加密空间独立成行放在主题段之上；「新建主题」收进段标题行。
-   树连接线是侧栏唯一的层级线（fg-faint 42%，同时间轴轴线做法）。 */
-export function Sidebar({ userId, account, layout, collapsed, drawerOpen, section, onSelectSection, onOpenPrivate, onDropItem, onCreateNote, onLogout, onToggleCollapse, onCloseDrawer, onOpenSettings, onOpenStatus, memoComposerSignal }: SidebarProps) {
+export function Sidebar({ userId, account, layout, collapsed, rail, drawerOpen, section, onSelectSection, onOpenPrivate, onDropItem, onCreateNote, onLogout, onToggleCollapse, onCloseDrawer, onOpenSettings, onOpenStatus, memoComposerSignal }: SidebarProps) {
   const overlayMode = layout === "tablet" || layout === "mobile";
+  const iconOnly = !overlayMode && (collapsed || rail);
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_WORKSPACE_SETTINGS.sidebarWidth);
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
   const resizeStart = useRef<{ x: number; width: number } | null>(null);
@@ -85,101 +80,104 @@ export function Sidebar({ userId, account, layout, collapsed, drawerOpen, sectio
 
   return (
     <>
-    <aside className={overlayMode ? "mn-sidebar mn-drawer" : "mn-sidebar"} data-open={overlayMode ? drawerOpen : undefined} aria-label="侧栏">
+    <aside className={overlayMode ? "mn-sidebar mn-drawer" : "mn-sidebar"} data-open={overlayMode ? drawerOpen : undefined}
+      data-icon-only={iconOnly || undefined} aria-label="侧栏">
       <div className="mn-sb-top">
         {overlayMode && (
           <button type="button" className="mn-iconbtn" aria-label="关闭侧栏" onClick={onCloseDrawer}>
             <PanelLeftClose />
           </button>
         )}
-        <span className="mn-brand"><img className="mn-logo" src="/icon.svg" alt="" />{collapsed ? "" : "Menote"}</span>
+        <span className="mn-brand"><img className="mn-logo" src="/icon.svg" alt="" />{iconOnly ? "" : "Menote"}</span>
         <span className="mn-sb-top-actions">
-          {(layout === "compact" || layout === "full") && (
+          {!overlayMode && !rail && (
             <button type="button" className="mn-iconbtn" aria-label={collapsed ? "展开侧栏" : "折叠侧栏"} onClick={onToggleCollapse}>
               {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
             </button>
           )}
         </span>
       </div>
-      {!collapsed && (
-        <div className="mn-formseg" role="group" aria-label="视图切换">
-          <button type="button" aria-pressed={section.kind === "home"} onClick={() => onSelectSection({ kind: "home" })}>
-            <Home aria-hidden="true" />首页
+      <div className="mn-sb-scroll">
+        <nav className="mn-formseg" aria-label="主导航">
+          <button type="button" aria-label="首页" title={iconOnly ? "首页" : undefined} aria-pressed={section.kind === "home"} onClick={() => onSelectSection({ kind: "home" })}>
+            <Home aria-hidden="true" />{!iconOnly && "首页"}
           </button>
-          <button type="button" aria-pressed={section.kind !== "memos" && section.kind !== "home"} onClick={() => { if (section.kind === "memos" || section.kind === "home") onSelectSection({ kind: "recent" }); }}>
-            <FileText aria-hidden="true" />笔记
+          <button type="button" aria-label="笔记" title={iconOnly ? "笔记" : undefined} aria-pressed={section.kind !== "memos" && section.kind !== "home"} onClick={() => { if (section.kind === "memos" || section.kind === "home") onSelectSection({ kind: "recent" }); }}>
+            <FileText aria-hidden="true" />{!iconOnly && "笔记"}
           </button>
-          <button type="button" aria-pressed={isSection(section, "memos")} onClick={() => onSelectSection({ kind: "memos" })}>
-            <StickyNote aria-hidden="true" />Memo
+          <button type="button" aria-label="Memo" title={iconOnly ? "Memo" : undefined} aria-pressed={isSection(section, "memos")} onClick={() => onSelectSection({ kind: "memos" })}>
+            <StickyNote aria-hidden="true" />{!iconOnly && "Memo"}
           </button>
+        </nav>
+        {!iconOnly && <QuickComposer userId={userId} openSignal={memoComposerSignal} />}
+        <button type="button" className="mn-btn" aria-label="新建笔记" title="新建笔记" onClick={onCreateNote}>
+          <Plus />
+          {!iconOnly && "新建笔记"}
+        </button>
+        {!iconOnly && <h2 className="mn-sb-library">资料库</h2>}
+        <nav className="mn-quick" aria-label="回看">
+          <a href="#" title="最近编辑" aria-label="最近编辑" className={isSection(section, "recent") ? "on" : ""}
+            onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "recent" }); }}>
+            <Clock />
+            {!iconOnly && "最近编辑"}
+          </a>
+          <a href="#" title="收藏" aria-label="收藏" className={isSection(section, "starred") ? "on" : ""}
+            onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "starred" }); }}>
+            <Star />
+            {!iconOnly && "收藏"}
+          </a>
+          <a href="#" title="回收站" aria-label="回收站" className={isSection(section, "trash") ? "on" : ""}
+            onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "trash" }); }}>
+            <Trash2 />
+            {!iconOnly && "回收站"}
+          </a>
+        </nav>
+        <div className="mn-queue" role="group" aria-label="收集入口">
+          <a href="#" title="收件箱" aria-label={`收件箱${inbox.length ? `，${inbox.length} 条` : ""}`} className={isSection(section, "inbox") ? "on hot" : "hot"}
+            onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "inbox" }); }}>
+            <Inbox />
+            {!iconOnly && <span>收件箱</span>}
+            {!iconOnly && <span className="mn-count">{inbox.length}</span>}
+          </a>
+          <a href="#" title="草稿箱" aria-label={`草稿箱${drafts.length ? `，${drafts.length} 条` : ""}`} className={isSection(section, "drafts") ? "on" : ""}
+            onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "drafts" }); }}>
+            <FileText />
+            {!iconOnly && <span>草稿箱</span>}
+            {!iconOnly && <span className="mn-count">{drafts.length}</span>}
+          </a>
         </div>
-      )}
-      {!collapsed && <QuickComposer userId={userId} openSignal={memoComposerSignal} />}
-      <button type="button" className="mn-btn" aria-label="新建笔记" title="新建笔记" onClick={onCreateNote}>
-        <Plus />
-        {!collapsed && "新建笔记"}
-      </button>
-      <nav className="mn-quick" aria-label="回看">
-        <a href="#" title="最近编辑" aria-label="最近编辑" className={isSection(section, "recent") ? "on" : ""}
-          onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "recent" }); }}>
-          <Clock />
-          {!collapsed && "最近编辑"}
-        </a>
-        <a href="#" title="收藏" aria-label="收藏" className={isSection(section, "starred") ? "on" : ""}
-          onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "starred" }); }}>
-          <Star />
-          {!collapsed && "收藏"}
-        </a>
-        <a href="#" title="回收站" aria-label="回收站" className={isSection(section, "trash") ? "on" : ""}
-          onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "trash" }); }}>
-          <Trash2 />
-          {!collapsed && "回收站"}
-        </a>
-      </nav>
-      <div className="mn-queue" role="group" aria-label="收集入口">
-        <a href="#" title="收件箱" aria-label={`收件箱${inbox.length ? `，${inbox.length} 条` : ""}`} className={isSection(section, "inbox") ? "on hot" : "hot"}
-          onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "inbox" }); }}>
-          <Inbox />
-          {!collapsed && <span>收件箱</span>}
-          {!collapsed && inbox.length > 0 && <span className="mn-count">{inbox.length}</span>}
-        </a>
-        <a href="#" title="草稿箱" aria-label={`草稿箱${drafts.length ? `，${drafts.length} 条` : ""}`} className={isSection(section, "drafts") ? "on" : ""}
-          onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "drafts" }); }}>
-          <FileText />
-          {!collapsed && <span>草稿箱</span>}
-          {!collapsed && drafts.length > 0 && <span className="mn-count">{drafts.length}</span>}
-        </a>
+        {!iconOnly && <div className="mn-zone" aria-hidden="true" />}
+        {!iconOnly && (
+          <TopicTree userId={userId} selected={section} onSelect={onSelectSection} onOpenPrivate={onOpenPrivate} onDropItem={onDropItem} />
+        )}
+        {!iconOnly && (
+          <SectionHead
+            label="标签"
+            action={{
+              label: "管理标签",
+              icon: <MoreHorizontal aria-hidden="true" />,
+              onClick: () => setTagManagerOpen(true),
+            }}
+          />
+        )}
+        {!iconOnly && (
+          <div className="mn-tags">
+            {tags.length === 0 && <p className="mn-tree-empty">暂无标签</p>}
+            {tags.map((tag) => (
+              <a key={tag} href="#" className={(section.kind === "tag" || section.kind === "memos") && section.tag === tag ? "mn-taglink on" : "mn-taglink"}
+                aria-current={(section.kind === "tag" || section.kind === "memos") && section.tag === tag ? "true" : undefined}
+                onClick={(event) => { event.preventDefault(); onSelectSection(toggleGlobalTagSection(section, tag, memoTags)); }}>
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
       </div>
-      {!collapsed && <div className="mn-zone" aria-hidden="true" />}
-      {!collapsed && (
-        <TopicTree userId={userId} selected={section} onSelect={onSelectSection} onOpenPrivate={onOpenPrivate} onDropItem={onDropItem} />
-      )}
-      {!collapsed && (
-        <SectionHead
-          label="标签"
-          action={{
-            label: "管理标签",
-            icon: <MoreHorizontal aria-hidden="true" />,
-            onClick: () => setTagManagerOpen(true),
-          }}
-        />
-      )}
-      {!collapsed && (
-        <div className="mn-tags">
-          {tags.length === 0 && <p className="mn-tree-empty">暂无标签</p>}
-          {tags.map((tag) => (
-            <a key={tag} href="#" className={(section.kind === "tag" || section.kind === "memos") && section.tag === tag ? "mn-taglink on" : "mn-taglink"}
-              onClick={(event) => { event.preventDefault(); onSelectSection(toggleGlobalTagSection(section, tag, memoTags)); }}>
-              #{tag}
-            </a>
-          ))}
-        </div>
-      )}
       <div className="mn-sb-foot">
-        <SidebarSyncControl userId={userId} collapsed={collapsed} />
-        <AccountMenu userId={userId} username={account.username} role={account.role} collapsed={collapsed} onLogout={onLogout} onOpenSettings={onOpenSettings} onOpenStatus={onOpenStatus} />
+        <SidebarSyncControl userId={userId} collapsed={iconOnly} />
+        <AccountMenu userId={userId} username={account.username} role={account.role} collapsed={iconOnly} onLogout={onLogout} onOpenSettings={onOpenSettings} onOpenStatus={onOpenStatus} />
       </div>
-      {!overlayMode && !collapsed && <div className="mn-sidebar-resize" role="separator" aria-orientation="vertical" aria-label="调整侧栏宽度" tabIndex={0}
+      {!overlayMode && !iconOnly && <div className="mn-sidebar-resize" role="separator" aria-orientation="vertical" aria-label="调整侧栏宽度" tabIndex={0}
         onPointerDown={(event) => { resizeStart.current = { x: event.clientX, width: sidebarWidth }; event.currentTarget.setPointerCapture(event.pointerId); }}
         onPointerUp={() => { if (resizeStart.current) { resizeStart.current = null; void updateWorkspaceSettings(userId, { sidebarWidth: sidebarWidthRef.current }); } }}
         onKeyDown={(event) => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); const next = Math.max(200, Math.min(420, sidebarWidth + (event.key === "ArrowRight" ? 16 : -16))); setSidebarWidth(next); void updateWorkspaceSettings(userId, { sidebarWidth: next }); } }} />}

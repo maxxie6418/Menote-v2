@@ -208,7 +208,7 @@
 .pat .box:has(.drawer) { position: relative; }
 .pat .rows { flex: 1; padding: 5px; display: flex; flex-direction: column; gap: 4px; }
 .pat .row { height: 12px; background: var(--line-faint); border-radius: 1px; }
-.pat .row.on { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.pat .row.on { background: var(--accent-soft); font-weight: 600; }
 .pat .drawer { position:absolute; top:0; right:0; bottom:0; z-index:2; border-left:1px solid var(--line); background:var(--panel-bg); padding:4px; box-shadow:var(--shadow-pop); }
 .pat .drawer i { display: block; height: 5px; background: var(--line); border-radius: 1px; margin: 5px 3px; }
 .pat .drawer i.hd { height: 7px; background: var(--line-strong); width: 70%; }
@@ -241,11 +241,7 @@
   transition: .12s ease; position: relative;
 }
 .mnav:hover { color: var(--ink); background: var(--line-faint); }
-.mnav.is-on { color: var(--ink); background: var(--line-faint); font-weight: 500; }
-.mnav.is-on::before {
-  content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
-  width: 2px; height: 13px; background: var(--accent); border-radius: 2px;
-}
+.mnav.is-on { color: var(--ink); background: var(--line-faint); font-weight: 600; }
 .mnav .i { color: var(--ink-4); }
 .mnav.is-on .i { color: var(--accent); }
 .modal-nav .sp { flex: 1; }

@@ -8,7 +8,6 @@
 .mn-doc[data-focus="true"] { position: fixed; inset: var(--app-zero); z-index: var(--app-immersive-z); width: var(--app-full-size); height: var(--app-full-viewport-height); background: var(--app-bg-side); }
 .mn-docbar { display: flex; align-items: center; justify-content: space-between; gap: var(--app-space-sm); padding: var(--app-docbar-pad) var(--app-doc-pad); border-bottom: var(--app-line) solid var(--app-border); flex: none; }
 .mn-docbar-left { display: flex; align-items: center; gap: var(--app-space-sm); min-width: 0; }
-.mn-docbar-kind { flex: none; color: var(--app-accent-fg); font-family: var(--app-font-mono); font-size: var(--app-size-chip); white-space: nowrap; }
 .mn-crumb { font-family: var(--app-font-mono); font-size: var(--app-size-chip); color: var(--app-fg-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 路径条与标题同轴：原先用左右 padding 的外边距，宽屏下会比居中的版心左出一截（两个主题共有）。 */
 .mn-doc-path { display: flex; align-items: center; gap: var(--app-space-6); margin: var(--app-zero) auto; color: var(--app-fg-faint); font-size: var(--app-size-chip); }
@@ -209,6 +208,7 @@ textarea.mn-doc-title { resize: none; overflow: hidden; overflow-wrap: anywhere;
 .mn-docmore-menu button.is-danger { color: var(--app-danger); }
 .mn-docmore-menu svg { width: var(--app-icon-xs); height: var(--app-icon-xs); }
 .mn-editor-host { display: flex; flex-direction: column; min-height: var(--app-editor-min); }
+.mn-editor-host[hidden] { display: none; }
 .mn-editor-host .milkdown { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .mn-editor-source { flex: 1; width: var(--app-full-size); min-height: var(--app-editor-min); box-sizing: border-box; border: var(--app-zero); background: none; color: var(--app-fg); font-family: var(--md-code-font); font-size: calc(var(--app-font-body) * var(--app-editor-font-scale)); line-height: var(--md-body-leading); resize: none; padding: var(--app-zero); }
 .mn-editor-source:focus-visible { outline: none; }

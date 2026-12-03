@@ -98,7 +98,7 @@
   width: 100%; text-align: left; transition: .1s ease;
 }
 .sb-row:hover { background: var(--line-faint); color: var(--ink); }
-.sb-row.is-on { background: var(--line-faint); color: var(--ink); box-shadow: inset 2px 0 0 var(--accent); }
+.sb-row.is-on { background: var(--line-faint); color: var(--ink); font-weight: 600; }
 .sb-row .i { width: 12px; height: 12px; color: var(--ink-4); flex: none; }
 .sb-row .tt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-row .cnt { margin-left: auto; font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-4); flex: none; }

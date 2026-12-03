@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menote · TP6 双端视觉更新方案</title>
+  <style>
+    body { margin: 0; padding: 2rem; color: #232322; background: #fffefc; font: 16px/1.6 system-ui, sans-serif; }
+    a { color: #bd5100; }
+  </style>
+</head>
+<body>
+  <p>统一的桌面与移动端预览已归入 TP6。</p>
+  <p><a id="proposal" href="../../20261102-TP6-视觉重构与优化/design-v3/unified-preview/index.html">打开 TP6 双端视觉更新方案</a></p>
+  <script>
+    const proposal = new URL('../../20261102-TP6-视觉重构与优化/design-v3/unified-preview/index.html', location.href);
+    proposal.search = location.search;
+    proposal.hash = location.hash;
+    document.querySelector('#proposal').href = proposal.href;
+    location.replace(proposal.href);
+  </script>
+</body>
+</html>

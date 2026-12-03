@@ -81,7 +81,7 @@
 .vs-list { width: 46px; flex: none; padding: 7px 5px; display: grid; gap: 4px; align-content: start; border-right: 1px solid var(--line-faint); background: var(--panel-bg); }
 .vs-list i { display: block; height: 3px; border-radius: 2px; background: var(--line-strong); opacity: .45; }
 .vs-list i.ttl { height: 4px; opacity: .7; margin-bottom: 2px; }
-.vs-list i.is-on { background: var(--accent-soft); opacity: 1; box-shadow: inset 2px 0 0 var(--accent); }
+.vs-list i.is-on { background: var(--accent-soft); opacity: 1; }
 .vs-paper { flex: 1; min-width: 0; padding: 8px 10px; display: grid; gap: 5px; align-content: start; background: var(--sheet-bg); }
 .vs-paper i { display: block; border-radius: 2px; background: var(--line-strong); opacity: .4; }
 .vs-paper i.h { height: 6px; width: 56%; background: var(--ink); opacity: .7; margin-bottom: 2px; }

@@ -1,0 +1,15 @@
+/* 桌面与移动评审稿共用的暖灰深色表面。 */
+:root[data-skin="shadcn"][data-theme="dark"] {
+  --app-surface: #1b1b1a;
+  --app-bg-side: #232321;
+  --app-surface-sunken: #2c2c28;
+  --app-hover: #282826;
+  --app-surface-raised: #20201f;
+  --app-raised-on-side: var(--app-bg-side);
+  --app-seg-active: var(--app-surface-sunken);
+  --app-canvas-bg: var(--app-surface);
+  --app-paper-bg: var(--app-surface);
+  --background: var(--app-surface);
+  --secondary: var(--app-surface-sunken);
+  --muted: var(--app-hover);
+}

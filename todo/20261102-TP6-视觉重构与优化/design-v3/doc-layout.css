@@ -1,0 +1,63 @@
+/* Document view: keep the reading column and its inspector independently scrollable. */
+.mode[data-mode="note"] > .workspace { container-type: inline-size; }
+.mode[data-mode="note"] .topbar { min-height:42px; height:42px; flex:0 0 42px; padding:0 14px; gap:12px; }
+.mode[data-mode="note"] .topbar > .crumb { flex:none; max-width:20%; }
+.mode[data-mode="note"] .doc-collection { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink-3); }
+.mode[data-mode="note"] .doc-mode-controls { flex:none; }
+.mode[data-mode="note"] .topbar-right { min-width:0; margin-left:auto; gap:10px; }
+.mode[data-mode="note"] .wk-inspector-toggle { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; min-height:30px; padding:3px 8px; color:var(--ink-2); border-radius:var(--r-2); }
+.mode[data-mode="note"] .wk-inspector-toggle[aria-expanded="true"] { color:var(--accent-ink); background:var(--accent-soft); }
+.mode[data-mode="note"] .wk-inspector-toggle .i { width:16px; height:16px; }
+.mode[data-mode="note"] .more-menu { z-index:60; min-width:11rem; }
+.mode[data-mode="note"] .more-menu button { min-height:30px; white-space:nowrap; }
+.mode[data-mode="note"] .more-menu button[hidden] { display:none; }
+.mode[data-mode="note"] .note-scroll { min-height:0; padding:0 clamp(12px,2cqi,24px) 48px; }
+.mode[data-mode="note"] .paper { width:100%; max-width:51rem; min-width:0; margin:0 auto; padding:clamp(15px,2.2cqi,24px) clamp(18px,4cqi,44px) 48px; transform:none; }
+.mode[data-mode="note"] .paper::before { left:12px; }
+.mode[data-mode="note"] .doc-title { margin:0; min-width:0; font-size:clamp(24px,3.2cqi,34px); line-height:1.25; white-space:normal; overflow-wrap:anywhere; word-break:normal; }
+.mode[data-mode="note"] .doc-meta { margin:5px 0 16px; row-gap:2px; column-gap:6px; line-height:1.5; }
+.mode[data-mode="note"] .doc-meta > span { overflow-wrap:anywhere; }
+.mode[data-mode="note"] .prose > .blk:first-child { margin-top:0; }
+.mode[data-mode="note"] .prose > .blk:first-child > .lead { margin:0; }
+.mode[data-mode="note"] .paper-props { margin:0 0 15px; }
+.mode[data-mode="note"] .paper-props > :focus, .mode[data-mode="note"] #wkProps .prop:focus { outline:1px solid var(--accent); outline-offset:2px; }
+.app[data-props="side"] .mode[data-mode="note"] #wkOutline > .ns-hd { display:none; }
+.app[data-props="top"] .mode[data-mode="note"] .paper-props { grid-template-columns:repeat(auto-fit,minmax(122px,1fr)); }
+.app[data-props="top"] .mode[data-mode="note"].wk-alternative .paper-props { display:grid; }
+.mode[data-mode="note"].wk-alternative .paper-props > :not(#wkTopVisibility):not(#wkTopCount) { display:none; }
+.mode[data-mode="note"].wk-alternative #wkProps > :is(#wkSideVisibility,#wkSideCount) { display:grid; }
+.mode[data-mode="note"].wk-alternative #wkProps::after { display:none; }
+.app[data-dock="top"] .mode[data-mode="note"] .docbar { justify-content:flex-start; height:32px; overflow-x:auto; overflow-y:hidden; padding:0 clamp(10px,3cqi,24px); scrollbar-width:thin; }
+.mode[data-mode="note"] .docbar .tb, .mode[data-mode="note"] .docbar .tbsp { flex:none; }
+.app[data-dock="bottom"] .mode[data-mode="note"] .dock { left:50%; bottom:12px; }
+.app .mode[data-mode="note"].wk-reading .docbar, .app .mode[data-mode="note"].wk-reading .dock { display:none; }
+
+.mode[data-mode="note"] .note-body > .note-side { width:clamp(224px,27cqi,268px); display:block; box-sizing:border-box; padding:0 14px 24px; overscroll-behavior:contain; scrollbar-gutter:stable; overflow-y:auto; color:var(--ink); background:var(--sheet-bg); }
+.mode[data-mode="note"] #desktopInspector[hidden], .mode[data-mode="note"] #inspectorBackdrop[hidden] { display:none !important; }
+.mode[data-inspector-layout="docked"] .note-side { position:relative; flex:none; box-shadow:none; }
+.mode[data-inspector-layout="drawer"] .note-body > .note-side { position:absolute; z-index:42; inset:0 0 0 auto; width:min(280px,86%); border-left:1px solid var(--line); box-shadow:var(--shadow-pop); }
+.doc-inspector-backdrop { position:absolute; inset:0 min(280px,86%) 0 0; z-index:41; cursor:default; background:color-mix(in srgb,var(--ink) 12%,transparent); }
+.doc-inspector-head { position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:42px; background:var(--sheet-bg); border-bottom:1px solid var(--line-faint); margin:0 0 8px; }
+.doc-inspector-head h2, #wkVersions summary { margin:0; font-size:13px; color:var(--ink); font-weight:600; }
+.doc-inspector-head button { display:grid; place-items:center; width:32px; height:32px; border-radius:var(--r-2); color:var(--ink-3); }
+.doc-inspector-head button:hover, #wkVersions summary:hover { background:var(--hover-wash); }
+.mode[data-mode="note"] #desktopInspector .wk-tablist { margin:0; padding:4px 0; }
+.mode[data-mode="note"] #desktopInspector .wk-tablist[data-tabs="discussion"] { margin-top:12px; padding-top:10px; border-top:1px solid var(--line-faint); }
+.mode[data-mode="note"] #desktopInspector .ns-block { margin:0; padding:2px 0 6px; border:0; }
+.mode[data-mode="note"] #desktopInspector .prop { min-height:27px; }
+.mode[data-mode="note"] #wkComments > .ns-hd { display:none; }
+.mode[data-mode="note"] #wkVersions { border-top:1px solid var(--line-faint); padding:7px 0 0; margin-top:12px; }
+#wkVersions summary { cursor:pointer; padding:6px 0; }
+#sourcePreview { margin:auto; width:min(38rem,88vw); max-height:76dvh; padding:18px; color:var(--ink); background:var(--sheet-bg); border:1px solid var(--line); border-radius:var(--r-3); }
+#sourcePreview::backdrop { background:color-mix(in srgb,var(--ink) 24%, transparent); }
+#sourcePreview header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#sourcePreview h2 { font-size:16px; margin:0; }
+#sourcePreview pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:55dvh; padding:12px; background:var(--line-faint); overflow:auto; }
+@container (max-width:38rem) {
+  .mode[data-mode="note"] .topbar { gap:7px; padding-inline:8px; }
+  .mode[data-mode="note"] .topbar-right { gap:5px; }
+  .mode[data-mode="note"] .topbar > .crumb { max-width:12%; }
+}
+@container (max-width:28rem) {
+  .mode[data-mode="note"] .topbar > .crumb, .mode[data-mode="note"] #docSaveState { display:none; }
+}

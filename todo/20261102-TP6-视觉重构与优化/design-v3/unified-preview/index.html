@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN" data-skin="shadcn" data-theme="light" data-preview-mode="mobile">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Menote · TP6 双端视觉更新方案</title>
+  <link rel="icon" href="../../../../src/web/public/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../../src/web/src/styles/tokens.css">
+  <link rel="stylesheet" href="../review-dark.css">
+  <link rel="stylesheet" href="../../../20261111-TP13-移动客户端/preview/preview.css">
+  <link rel="stylesheet" href="../../../20261111-TP13-移动客户端/preview/covers.css">
+  <link rel="stylesheet" href="../../../20261111-TP13-移动客户端/preview/panels.css">
+  <link rel="stylesheet" href="review.css">
+  <link rel="stylesheet" href="devices.css">
+  <script defer src="../../../20261111-TP13-移动客户端/preview/panels.js"></script>
+  <script defer src="../../../20261111-TP13-移动客户端/preview/profile.js"></script>
+  <script defer src="../../../20261111-TP13-移动客户端/preview/preview.js"></script>
+  <script defer src="review.js"></script>
+  <script defer src="devices.js"></script>
+</head>
+<body>
+  <header class="board-head">
+    <div class="brand"><img src="../../../../src/web/public/icon.svg" alt=""><span class="brand-name">Menote</span><span class="brand-divider"></span><span class="board-label">TP6 双端更新方案</span></div>
+    <nav class="review-modes" aria-label="预览方式">
+      <a href="#desktop" data-preview="desktop">桌面端</a>
+      <a href="#mobile" data-preview="mobile">移动端</a>
+      <a href="#compare" data-preview="compare">双端对照</a>
+    </nav>
+    <div class="head-actions">
+      <label class="device-picker"><span>设备</span><select id="device-preset" aria-label="移动预览设备"></select></label>
+      <button class="theme-btn" data-act="theme" aria-label="切换双端深浅外观" title="切换双端深浅外观"></button>
+    </div>
+  </header>
+  <main class="review-workspace">
+    <section class="desktop-preview" aria-label="桌面原型" hidden>
+      <header class="pane-heading"><h2>桌面端 <small>墨台 v3 修订</small></h2><div class="references">
+        <a id="desktop-source" href="../index.html" target="_blank" rel="noopener">独立预览 ↗</a>
+        <a href="../../../../wiki/design.html" target="_blank" rel="noopener">设计总览 v5 ↗</a>
+      </div></header>
+      <div class="desktop-scroll" tabindex="0" role="region" aria-label="桌面画布，窄屏可横向滚动">
+        <iframe id="desktop-frame" title="Menote 墨台 v3 桌面交互原型"></iframe>
+      </div>
+    </section>
+    <section class="board" aria-label="移动端原型">
+      <header class="pane-heading mobile-heading"><h2>移动端 <small>紧凑版 v0.3</small></h2></header>
+      <aside class="catalog">
+        <h1>移动端样式</h1>
+        <p>选择一个界面，在预览中体验。</p>
+        <nav id="catalog-nav" aria-label="原型界面目录"></nav>
+        <a class="old-link" href="../../../../wiki/mobile.html">查看 v0.1 原型 <span aria-hidden="true">↗</span></a>
+      </aside>
+      <section class="stage" aria-label="手机交互预览">
+        <div class="device-fit">
+          <div class="device">
+            <div class="device-status" aria-hidden="true">
+              <span>09:41</span>
+              <span class="status-hardware"><i></i><b></b></span>
+            </div>
+            <div class="screen" id="screen" tabindex="-1"></div>
+            <div id="dock"></div>
+            <nav class="tabbar" id="tabbar" aria-label="底部导航"></nav>
+            <div class="gesture" aria-hidden="true"><i></i></div>
+            <div class="overlay" id="overlay" hidden>
+              <div class="sheet" role="dialog" tabindex="-1"></div>
+            </div>
+            <div class="notice" id="notice" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+        <p class="device-spec" id="device-spec"></p>
+      </section>
+      <aside class="inspector" aria-label="本屏设计说明">
+        <div class="inspector-label">本屏设计</div>
+        <h2 id="view-title"></h2>
+        <div id="view-spec"></div>
+        <div class="proposal-note">交互使用示例内容，刷新可还原。</div>
+      </aside>
+    </section>
+  </main>
+  <noscript>启用 JavaScript 后可体验移动端交互原型。</noscript>
+</body>
+</html>
