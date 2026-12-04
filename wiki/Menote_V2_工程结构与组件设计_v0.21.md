@@ -185,6 +185,8 @@ FR-EDT-16/17 使用 `lib/obsidianMarkdown.ts` 统一解析语法和提取引用�
 
 FR-EXT-4 的 Expo 工程位于 `Menote-clients/mobile/`，使用独立版本的移动采集接口。主仓库由 `src/shared` 产出移动端契约包，由 `routes/mobile.ts`、`services/mobileCaptureService.ts` 和 `db/mobileSessions.ts` 实现认证和写入。采集复用服务端条目事务及同步日志，Web 收件箱按现有未归类外部条目规则呈现。
 
+移动链接剪藏由 `services/mobileClipService.ts` 消费 SQLite 队列，在同一条明文笔记写入可用的网页信息；`services/mobileClipAdapters.ts` 注册支持的公开页面并将正文转为 Markdown；`db/mobileClipQueue.ts` 管理任务领取和完成。待剪藏任务与原笔记一同落库，由 Docker 进程后台处理，结果复用现有同步版本与日志。
+
 TP13 按 C 方案登记 `src/core` 与 `src/shared/src/storage/contentSchema.ts`。核心包接收读取与落库回调，负责分页推进、游标循环判定及完整快照结束条件。条目和主题的本地数据定义由 Web 的 Dexie 适配器和移动端 SQLite 适配器共用，历史迁移与物理存储由各端管理。移动读取经 `routes/mobile.ts`、`services/mobileWorkspaceService.ts` 复用同步服务，认证由 `services/mobileSessionService.ts` 管理。
 
 Android 快捷操作由客户端仓的 Expo 配置插件生成，在应用内由 quickAction 模块路由到记录面板。快速记录经客户端服务及 SQLite 写入本地条目和待传操作。服务端移动写入沿用 mobileWorkspaceService、移动会话权限与条目同步事务。

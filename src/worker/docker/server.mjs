@@ -5,6 +5,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
 import worker from "../src/index.ts";
+import { runMobileClipQueue } from "../src/services/mobileClipService.ts";
 import { openStorage } from "./storage.mjs";
 import { downloadAccountArchive, readAccountArchive } from "./account-archive.mjs";
 import { configureAi } from "./ai.mjs";
@@ -149,11 +150,21 @@ async function main() {
     }, hour - Date.now() % hour);
   }
   if (config.scheduled) scheduleNextHour();
+  let mobileClip;
+  function pollMobileClips() {
+    if (mobileClip) return;
+    mobileClip = runMobileClipQueue(env.DB)
+      .catch(() => console.error("Menote mobile clip work failed"))
+      .finally(() => { mobileClip = undefined; });
+  }
+  const mobileClipTimer = setInterval(pollMobileClips, 3000);
+  pollMobileClips();
   const stop = () => {
     stopping = true;
     if (timer) clearTimeout(timer);
+    clearInterval(mobileClipTimer);
     server.close(async () => {
-      await Promise.allSettled([job, ai?.close(), drain(), ...hold]);
+      await Promise.allSettled([job, mobileClip, ai?.close(), drain(), ...hold]);
       env.DB.close?.();
       process.exitCode = 0;
     });

@@ -38,7 +38,7 @@ export interface ApplyContext {
 }
 
 /** Server-created items always insert. A retry can confirm its previous write without updating an existing item. */
-export async function insertServerItem(ctx: ApplyContext, item: Item, operationId: string) {
+export async function insertServerItem(ctx: ApplyContext, item: Item, operationId: string, additionalWrites: SqlStatement[] = []) {
   const duplicate = async () => {
     const previous = await readSyncOperation(ctx.db, ctx.userId, operationId);
     if (!previous) return null;
@@ -55,6 +55,7 @@ export async function insertServerItem(ctx: ApplyContext, item: Item, operationI
       appendSyncLogStatement(ctx.db, ctx.userId, "item", item.id, "upsert", item.rev, item.metaRev, ctx.now),
       recordSyncOperationStatement(ctx.db, ctx.userId, operationId, "item", item.id, "applied", item.rev, item.metaRev, item.contentHash, ctx.now, "strict_insert"),
       ...item.attachmentHashes.flatMap((hash) => realignAttachmentStatements(ctx.db, ctx.userId, hash, ctx.now)),
+      ...additionalWrites,
     ]);
   } catch (error) {
     const raced = await duplicate();

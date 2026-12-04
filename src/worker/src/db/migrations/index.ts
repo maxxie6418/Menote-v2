@@ -44,6 +44,7 @@ import memory from "./0042_memory.sql";
 import mobileSessions from "./0043_mobile_sessions.sql";
 import mobileWorkspaceScope from "./0044_mobile_workspace_scope.sql";
 import mobileWorkspaceWriteScope from "./0045_mobile_workspace_write_scope.sql";
+import mobileClipQueue from "./0046_mobile_clip_queue.sql";
 
 // Published migrations must never be edited: append a new version instead.
 export const migrations = [
@@ -92,4 +93,5 @@ export const migrations = [
   { version: 43, name: "0043_mobile_sessions", statements: [mobileSessions] },
   { version: 44, name: "0044_mobile_workspace_scope", statements: [mobileWorkspaceScope] },
   { version: 45, name: "0045_mobile_workspace_write_scope", statements: [mobileWorkspaceWriteScope] },
+  { version: 46, name: "0046_mobile_clip_queue", statements: [mobileClipQueue] },
 ] as const satisfies readonly SchemaMigration[];

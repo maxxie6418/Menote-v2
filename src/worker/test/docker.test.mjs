@@ -26,10 +26,12 @@ test("Docker HTTP serves the Web app and preserves session and API guards", asyn
       'export { scheduledJobs } from "../src/jobs/scheduled.ts";',
       'export { openStorage } from "./storage.mjs";',
       'export { readAccountArchive, downloadAccountArchive } from "./account-archive.mjs";',
+      'export { runMobileClipQueue } from "../src/services/mobileClipService.ts";',
     ].join("\n") } });
   const bundle = join(directory, "server.mjs");
   await writeFile(bundle, outputFiles[0].contents);
-  const { scheduledJobs, createMenoteServer, openStorage, readAccountArchive, downloadAccountArchive } = await import(pathToFileURL(bundle));
+  const { scheduledJobs, createMenoteServer, openStorage, readAccountArchive, downloadAccountArchive, runMobileClipQueue } =
+    await import(pathToFileURL(bundle));
   const origin = "https://menote.example.test";
   async function start(name) {
     const env = { ...await openStorage({}, join(directory, name)), AUTH_PEPPER: "test-pepper-" + name,
@@ -155,9 +157,137 @@ test("Docker HTTP serves the Web app and preserves session and API guards", asyn
     assert.equal(items[0].type, "note");
     assert.equal(items[0].source, "mobile");
     assert.equal(items[0].topicId, null);
-    assert.match(items[0].content.markdown, /<https:\/\/example.org\/capture>/);
+    assert.equal(items[0].title, "来自 example.org 的链接");
+    assert.match(items[0].content.markdown, /\[打开原链接 · example\.org\]\(<https:\/\/example\.org\/capture>\)/);
+    assert.equal((await db.prepare("SELECT count(*) AS n FROM mobile_clip_queue").first()).n, 0);
     assert.equal((await fetch(url + "/api/mobile/v1/logout", { method: "POST", headers: auth })).status, 204);
     assert.equal((await capture(auth)).status, 401);
+  });
+
+  await t.test("mobile clip jobs enrich the saved note and preserve edits", async () => {
+    const headers = { "Content-Type": "application/json" };
+    const login = await fetch(url + "/api/mobile/v1/login", { method: "POST", headers, body: credentials });
+    assert.equal(login.status, 200);
+    const { token } = await login.json();
+    const capture = (text, operationId = crypto.randomUUID()) => fetch(url + "/api/mobile/v1/capture", {
+      method: "POST", headers: { ...headers, Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ operationId, text, capturedAt: Date.now() }),
+    });
+    const workspace = async (cursor = 0) => {
+      const response = await fetch(url + "/api/sync/pull?cursor=" + cursor, { headers: { Cookie: cookie } });
+      return response.json();
+    };
+    const wechat = "https://mp.weixin.qq.com/s/public-article?tracking=keep-in-note";
+    const github = "https://github.com/octocat/Hello-World";
+    const articleId = crypto.randomUUID();
+    assert.equal((await capture(wechat, articleId)).status, 201);
+    assert.equal((await capture(wechat, articleId)).status, 200);
+    const readme = await capture(github);
+    assert.equal(readme.status, 201);
+    const { itemId: readmeId } = await readme.json();
+    const before = await workspace();
+    const article = before.items.find(item => item.id === articleId);
+    assert.equal(article.rev, 1);
+    assert.match(article.content.markdown, /tracking=keep-in-note/);
+
+    let requests = 0;
+    const outbound = async (target, options) => {
+      requests++;
+      assert.equal(options.redirect, "error");
+      assert.equal(options.credentials, "omit");
+      if (target.hostname === "api.github.com") {
+        assert.equal(target.href, "https://api.github.com/repos/octocat/Hello-World/readme");
+        return new Response("<article><h1>README</h1><p>Public repository documentation.</p></article>",
+          { headers: { "Content-Type": "application/vnd.github.html+json" } });
+      }
+      assert.equal(target.href, "https://mp.weixin.qq.com/s/public-article");
+      const change = {
+        ...operation, operationId: crypto.randomUUID(), entityId: articleId,
+        baseRev: article.rev, baseMetaRev: article.metaRev, contentHash: "edited-mobile-note", attachmentRefs: [],
+        payload: { item: { ...article, title: "我的标题", contentHash: "edited-mobile-note",
+          content: { scope: "plain", markdown: article.content.markdown + "\n我的备注\n" } } },
+      };
+      const edited = await fetch(url + "/api/sync/push", {
+        method: "POST", headers: { ...headers, Origin: origin, Cookie: cookie },
+        body: JSON.stringify({ deviceId: "docker-device", operations: [change] }),
+      });
+      assert.equal((await edited.json()).results[0].result, "applied");
+      return new Response(
+        '<meta property="og:title" content="原文章标题"><div id="js_content">' +
+        '<p>公开文章的<strong>正文</strong>。</p><script>omitted()</script>' +
+        '<p><a href="javascript:alert(1)">保留链接文本</a><img data-src="https://mmbiz.qpic.cn/image" alt="插图"></p></div>',
+        { headers: { "Content-Type": "text/html; charset=utf-8" } },
+      );
+    };
+    await Promise.all([runMobileClipQueue(db, outbound), runMobileClipQueue(db, outbound)]);
+    const after = await workspace(before.nextCursor);
+    assert.deepEqual(after.items.map(item => item.id).sort(), [articleId, readmeId].sort());
+    const enriched = after.items.find(item => item.id === articleId);
+    assert.equal(enriched.title, "我的标题");
+    assert.equal(enriched.rev, 3);
+    assert.match(enriched.content.markdown, /我的备注[\s\S]*公开文章的\*\*正文\*\*。/);
+    assert.match(enriched.content.markdown, /page_title: "原文章标题"/);
+    assert.match(enriched.content.markdown, /https:\/\/mmbiz\.qpic\.cn\/image/);
+    assert.doesNotMatch(enriched.content.markdown, /javascript|omitted/);
+    const readmeNote = after.items.find(item => item.id === readmeId);
+    assert.equal(readmeNote.title, "octocat/Hello-World · README");
+    assert.equal(readmeNote.metaRev, 2);
+    assert.match(readmeNote.content.markdown, /Public repository documentation/);
+    assert.equal((await capture(wechat, articleId)).status, 200);
+    await runMobileClipQueue(db, outbound);
+    assert.equal(requests, 2);
+  });
+
+  await t.test("blocked or unsupported mobile links remain in the inbox", async () => {
+    const headers = { "Content-Type": "application/json" };
+    const login = await fetch(url + "/api/mobile/v1/login", { method: "POST", headers, body: credentials });
+    const { token } = await login.json();
+    async function capture(text) {
+      const response = await fetch(url + "/api/mobile/v1/capture", {
+        method: "POST", headers: { ...headers, Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ operationId: crypto.randomUUID(), text, capturedAt: Date.now() }),
+      });
+      assert.equal(response.status, 201);
+      return (await response.json()).itemId;
+    }
+    const blocked = await capture("分享附带的标题\nhttps://mp.weixin.qq.com/s/blocked");
+    const metadataOnly = await capture("https://mp.weixin.qq.com/s/title-only");
+    const unknown = await capture("https://mp.weixin.qq.com//localhost/s/pretend");
+    const privateUrl = await capture("https://127.0.0.1/s/article");
+    const nonArticle = await capture("https://github.com/octocat/Hello-World/issues/1");
+    const removed = await capture("https://mp.weixin.qq.com/s/removed");
+    const deleted = await fetch(url + "/api/sync/push", {
+      method: "POST", headers: { ...headers, Origin: origin, Cookie: cookie },
+      body: JSON.stringify({ deviceId: "docker-device", operations: [{
+        operationId: crypto.randomUUID(), entity: "item", entityId: removed, action: "delete",
+        baseRev: 1, baseMetaRev: 1, payload: {},
+      }] }),
+    });
+    assert.equal((await deleted.json()).results[0].result, "applied");
+    const urls = [];
+    const outbound = async (target) => {
+      urls.push(target.href);
+      if (target.pathname.endsWith("title-only")) {
+        return new Response('<h1 id="activity-name">只有标题</h1><div id="js_content"></div>',
+          { headers: { "Content-Type": "text/html" } });
+      }
+      return new Response("Forbidden", { status: 403 });
+    };
+    await runMobileClipQueue(db, outbound);
+    await runMobileClipQueue(db, outbound);
+    await runMobileClipQueue(db, outbound);
+    assert.deepEqual(urls, ["https://mp.weixin.qq.com/s/blocked", "https://mp.weixin.qq.com/s/title-only"]);
+    const page = await (await fetch(url + "/api/sync/pull?cursor=0", { headers: { Cookie: cookie } })).json();
+    for (const id of [blocked, unknown, privateUrl, nonArticle]) {
+      const item = page.items.find(note => note.id === id);
+      assert.equal(item.rev, 1);
+      assert.match(item.content.markdown, /打开原链接/);
+    }
+    const blockedNote = page.items.find(item => item.id === blocked);
+    assert.equal(blockedNote.title, "分享附带的标题");
+    assert.match(blockedNote.content.markdown, /> 分享附带的标题/);
+    assert.equal(page.items.find(item => item.id === metadataOnly).title, "只有标题");
+    assert.equal((await db.prepare("SELECT count(*) AS n FROM mobile_clip_queue").first()).n, 0);
   });
 
   await t.test("the mobile workspace reuses account-scoped pull with a separately authorized session", async () => {
