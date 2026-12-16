@@ -31,3 +31,16 @@ export async function saveEditors(userId: string): Promise<boolean> {
   }
   return true;
 }
+
+// 随手记草稿未提交时阻止退出，但不阻塞普通手动同步。
+const exitChecks = new Map<string, Set<() => boolean>>();
+export function registerExitCheck(userId: string, check: () => boolean): () => void {
+  const entries = exitChecks.get(userId) ?? new Set<() => boolean>();
+  exitChecks.set(userId, entries);
+  entries.add(check);
+  return () => { entries.delete(check); if (!entries.size) exitChecks.delete(userId); };
+}
+
+export function canLeaveAccount(userId: string): boolean {
+  return [...(exitChecks.get(userId) ?? [])].every(check => check());
+}

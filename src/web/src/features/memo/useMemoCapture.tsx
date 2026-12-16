@@ -1,4 +1,5 @@
-import { createContext, useContext, useRef, useState, useSyncExternalStore } from "react";
+import { registerExitCheck } from "../../services/editorSaveService";
+import { createContext, useEffect, useContext, useRef, useState, useSyncExternalStore } from "react";
 import type { ClipboardEvent, KeyboardEvent, ReactNode } from "react";
 import { createMemo } from "../../services/contentService";
 import { uploadAttachment } from "../../services/attachmentService";
@@ -107,6 +108,10 @@ export function MemoCaptureProvider({ userId, children }: { userId: string; chil
     timeline: makeCapture(userId),
     mobile: makeCapture(userId),
   }));
+  useEffect(() => registerExitCheck(userId, () => Object.values(captures).every(capture => {
+    const draft = capture.read();
+    return !draft.pending && !draft.body.trim() && !draft.tags.trim();
+  })), [captures, userId]);
   return <CaptureContext.Provider value={captures}>{children}</CaptureContext.Provider>;
 }
 

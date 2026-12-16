@@ -281,8 +281,7 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
   // noteId 变化时初始化（父组件以 key 重挂载，这里兜底异步到达）。
   useEffect(() => {
     if (item && draft === null) setDraft(item.content.scope === "plain" ? item.content.markdown : "");
-    if (item && title === null) setTitle(item.title);
-  }, [item, draft, title]);
+  }, [item, draft]);
 
   // 兼容曾落库为空正文的旧表格草稿；按当前默认值补成一列一行。
   useEffect(() => {
@@ -403,9 +402,11 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
   const flushTitle = useCallback(async (nextTitle: string) => {
     if (!item) return false;
     const clean = nextTitle.trim() || "无标题";
-    if (clean === item.title) return true;
+    const done = () => setTitle(current => current === nextTitle ? null : current);
+    if (clean === item.title) { done(); return true; }
     try {
       await saveItemMeta(userId, item.id, { title: clean });
+      done();
       setSaveState({ kind: "idle" });
       return true;
     } catch (cause) {
@@ -595,7 +596,7 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
           : await createNote(userId, { title, topicId: item.topicId, groupId: item.groupId });
         if (index === 0) {
           await saveItemMeta(userId, target.id, { title });
-          setTitle(title);
+          setTitle(null);
         }
         await saveItemContent(userId, target.id, content);
         if (index === 0) {

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { AuthUser } from "@menote/shared";
 import { takeAuthStatus } from "../../services/authStatus";
-import { logout } from "../../services/authService";
+import { alertDialog } from "../../components/ui/ConfirmDialog";
+import { bindLocalAccount, endSession, logout } from "../../services/authService";
 import { CredentialsForm } from "./CredentialsForm";
 
 type GatePhase = "loading" | "unavailable" | "bootstrap" | "login" | "ready";
@@ -55,9 +56,40 @@ export function AuthGate({ children }: { children: (user: AuthUser, onLogout: ()
     return startRefresh();
   }, [startRefresh]);
 
-  const onLogout = useCallback(() => {
-    void logout().finally(() => setState({ phase: "login", user: null, registrationOpen: false }));
-  }, []);
+  const [bound, setBound] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const userId = state.user?.id;
+  useEffect(() => {
+    if (!userId || state.phase !== "ready") return;
+    let cancelled = false;
+    void bindLocalAccount(userId).then(ok => {
+      if (cancelled) return;
+      if (ok) setBound(userId);
+      else setBlocked(true);
+    }).catch(() => { if (!cancelled) setBlocked(true); });
+    return () => { cancelled = true; };
+  }, [userId, state.phase]);
+
+  const onLogout = useCallback(async () => {
+    if (!userId || leaving) return;
+    setLeaving(true);
+    try {
+      const result = blocked ? (await endSession() ? "retained" : "failed") : await logout(userId);
+      if (result === "pending" || result === "failed") {
+        void alertDialog({ title: "尚未退出", message: result === "pending"
+          ? "请先完成编辑、处理恢复草稿并同步待上传的修改，再退出登录。"
+          : "无法确认退出结果，请检查网络后重试。" });
+        return;
+      }
+      setBound(null);
+      setBlocked(false);
+      setState({ phase: "login", user: null, registrationOpen: false });
+      if (result === "retained" && !blocked) void alertDialog({ title: "已退出", message: "本机数据已保留，请重新登录原账号检查未同步的修改。" });
+    } catch {
+      void alertDialog({ title: "尚未退出", message: "无法确认本地保存状态，请重试。" });
+    } finally { setLeaving(false); }
+  }, [blocked, leaving, userId]);
 
   const [showWait, setShowWait] = useState(false);
   useEffect(() => {
@@ -67,6 +99,13 @@ export function AuthGate({ children }: { children: (user: AuthUser, onLogout: ()
   }, [state.phase]);
 
   if (state.phase === "ready" && state.user) {
+    if (blocked) return <section className="mn-auth">
+      <div className="mn-auth-card">
+        <p role="alert">本机可能有其他账号未同步的修改或恢复草稿。请退出后登录原账号处理，或检查浏览器存储。</p>
+        <button type="button" className="mn-auth-submit" disabled={leaving} onClick={onLogout}>退出当前账号</button>
+      </div>
+    </section>;
+    if (bound !== userId) return null;
     return <>{children(state.user, onLogout)}</>;
   }
 

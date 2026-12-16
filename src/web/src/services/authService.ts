@@ -28,34 +28,44 @@ export async function submitCredentials(
   }
 }
 
-async function clearLocalAccount(): Promise<void> {
-  const { localDb } = await import("../db/localDb");
-  await localDb.transaction("rw", [
-    localDb.items, localDb.topics, localDb.memoComments, localDb.settings, localDb.outbox,
-    localDb.wraps, localDb.topicWraps, localDb.versions, localDb.syncDiagnostics, localDb.meta, localDb.recovery,
-  ], async () => {
-    await Promise.all([
-      localDb.items.clear(), localDb.topics.clear(), localDb.memoComments.clear(), localDb.settings.clear(),
-      localDb.outbox.clear(), localDb.wraps.clear(), localDb.topicWraps.clear(), localDb.versions.clear(),
-      localDb.syncDiagnostics.clear(), localDb.meta.clear(), localDb.recovery.clear(),
-    ]);
+// 在同一写事务中检查归属、队列和清理，避免另一标签页在检查后插入新任务。
+async function changeLocalAccount(next: string | null, expected?: string): Promise<boolean> {
+  const { localDb, getMeta, setMeta } = await import("../db/localDb");
+  return localDb.transaction("rw", localDb.tables, async () => {
+    const previous = await getMeta<string>("localAccountId");
+    if (expected && previous !== expected) return false;
+    if (previous === next) return true;
+    if (previous || !next) {
+      if (await localDb.outbox.count() || await localDb.recovery.count()) return false;
+      await Promise.all(localDb.tables.map(table => table.clear()));
+    }
+    if (next) await setMeta("localAccountId", next);
+    return true;
   });
 }
 
-/** 换账号时丢掉上一账号的本地副本和同步游标，避免沿用旧游标跳过新账号日志。 */
-export async function bindLocalAccount(userId: string): Promise<void> {
-  const { getMeta, setMeta } = await import("../db/localDb");
-  const previous = await getMeta<string>("localAccountId");
-  if (previous && previous !== userId) await clearLocalAccount();
-  await setMeta("localAccountId", userId);
+export function bindLocalAccount(userId: string): Promise<boolean> {
+  return changeLocalAccount(userId);
 }
 
-export async function logout(): Promise<{ ok: boolean }> {
+export async function endSession(): Promise<boolean> {
   try {
     const response = await fetch("/api/auth/logout", { method: "POST", cache: "no-store" });
-    if (response.ok) await clearLocalAccount();
-    return { ok: response.ok };
+    return response.ok || response.status === 401;
   } catch {
-    return { ok: false };
+    return false;
   }
+}
+
+export async function logout(userId: string): Promise<"pending" | "failed" | "ok" | "retained"> {
+  const { localDb, getMeta } = await import("../db/localDb");
+  const { canLeaveAccount, saveEditors } = await import("./editorSaveService");
+  if (!canLeaveAccount(userId) || await getMeta("localAccountId") !== userId || !await saveEditors(userId)) return "pending";
+  if (await localDb.outbox.count()) {
+    const { requestSyncNow } = await import("./syncEngine");
+    if (!await requestSyncNow(userId)) return "pending";
+  }
+  if (!canLeaveAccount(userId) || await localDb.recovery.count() || await localDb.outbox.count()) return "pending";
+  if (!await endSession()) return "failed";
+  return await changeLocalAccount(null, userId).catch(() => false) ? "ok" : "retained";
 }

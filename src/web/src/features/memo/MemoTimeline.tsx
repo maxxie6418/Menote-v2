@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, FileText, MessageCircle, Pencil, Pin, Repeat2, Star, Trash2 } from "../../icons";
 import type { Item } from "@menote/shared";
 import { appendTags } from "@menote/shared";
 import { MarkdownView } from "../markdown";
 import { setTaskCheckbox } from "../../lib/markdownTasks";
 import { convertMemoToNote, saveItemContent, saveItemMeta, softDeleteItem } from "../../services/contentService";
+import { registerEditorSave } from "../../services/editorSaveService";
 import { useMemoComments } from "../../services/contentHooks";
 import { MemoCommentPanel, MemoQuotePanel } from "./MemoInlineEditors";
 import { MemoImagePreview, type MemoImagePreviewData } from "./MemoImagePreview";
@@ -77,10 +78,24 @@ function MemoCard({ userId, username, memo, allMemos, onDragItem, onOpenSource, 
   const status = statusLabel(memo.status);
   const originLabel = memoSourceLabel(memo);
 
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  useEffect(() => editing ? registerEditorSave(userId, async () => false) : undefined, [editing, userId]);
   const commit = async () => {
-    setEditing(false);
-    // 与已存正文比较而不是与展示正文比较：存量条目补齐标签后保存一次即完成落库。
-    if (plain && value !== source) await saveItemContent(userId, memo.id, value);
+    if (saving.current) return;
+    saving.current = true;
+    setBusy(true);
+    try {
+      if (plain && value !== source) await saveItemContent(userId, memo.id, value);
+      setEditing(false);
+      setSaveError(false);
+    } catch {
+      setSaveError(true);
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
   };
 
   const toggleTask = async (ordinal: number, checked: boolean) => {
@@ -110,15 +125,19 @@ function MemoCard({ userId, username, memo, allMemos, onDragItem, onOpenSource, 
     >
       <div className="mn-memo-card-body">
         {editing ? (
-          <textarea
+          <><textarea readOnly={busy}
             className="mn-memo-edit" autoFocus value={value} aria-label="编辑 Memo 源文本"
             onChange={(event) => setValue(event.target.value)}
-            onBlur={() => void commit()}
+            onBlur={() => { if (!saveError) void commit(); }}
             onKeyDown={(event) => {
-              if (event.key === "Escape") { setValue(source); setEditing(false); }
+              if (saving.current || event.nativeEvent.isComposing) return;
+              if (event.key === "Escape") { setSaveError(false); setValue(source); setEditing(false); }
               if ((event.ctrlKey || event.metaKey) && event.key === "Enter") void commit();
             }}
           />
+          {saveError && <div role="alert">未保存，输入已保留。
+            <button type="button" className="mn-textbtn" disabled={busy} onClick={() => void commit()}>重试保存</button>
+          </div>}</>
         ) : plain ? (
           <>
             <MarkdownView markdown={rendered.markdown} className="mn-memo-body" highlightMemoTags onToggleTask={(ordinal, checked) => void toggleTask(ordinal, checked)} onImageClick={(src, alt) => onImagePreview({ src, alt })} />

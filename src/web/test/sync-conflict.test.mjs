@@ -12,7 +12,8 @@ globalThis.document = { documentElement: { style: { setProperty() {}, removeProp
 /** 同一打包实例导出 localDb、同步引擎与 outbox 构造器，避免跨 Dexie 实例事务互锁。 */
 const bundle = await build({
   stdin: {
-    contents: `export { localDb } from "./src/db/localDb";
+    contents: `export { logout, bindLocalAccount } from "./src/services/authService";
+               export { localDb } from "./src/db/localDb";
                export { runSyncCycle, getSyncPhase, requestSyncNow } from "./src/services/syncEngine";
                export { outboxUpsert, enqueueWrite } from "./src/services/contentShared";
                export { registerEditorSave, notifyEditorChange } from "./src/services/editorSaveService";`,
@@ -318,4 +319,32 @@ test("encrypted conflict keeps a copy with its key wraps instead of dropping the
   // 密钥包装块随副本走：换设备后这份稿子仍能解开。
   const copyWraps = await localDb.wraps.get(copies[0].id);
   assert.equal(copyWraps.wraps.length, 1);
+});
+
+test("logout and account switch preserve unsent writes and honor HTTP failures", async () => {
+  await reset();
+  const original = globalThis.fetch;
+  try {
+    assert.equal(await mod.bindLocalAccount(USER), true);
+    await localDb.items.put({ id: "local", userId: USER });
+    await localDb.outbox.add({ userId: USER, entity: "item", entityId: "local", operationId: "op" });
+    assert.equal(await mod.bindLocalAccount("other"), false);
+    const off = registerEditorSave(USER, async () => false);
+    try { assert.equal(await mod.logout(USER), "pending"); } finally { off(); }
+    assert.equal(await localDb.outbox.count(), 1);
+    await localDb.outbox.clear();
+    globalThis.fetch = async () => new Response(null, { status: 503 });
+    assert.equal(await mod.logout(USER), "failed");
+    assert.ok(await localDb.items.get("local"));
+    globalThis.fetch = async () => {
+      await localDb.outbox.add({ userId: USER, operationId: "late" });
+      return new Response(null, { status: 204 });
+    };
+    assert.equal(await mod.logout(USER), "retained");
+    assert.equal(await localDb.outbox.count(), 1);
+    await localDb.outbox.clear();
+    globalThis.fetch = async () => new Response(null, { status: 204 });
+    assert.equal(await mod.logout(USER), "ok");
+    assert.equal(await localDb.items.count(), 0);
+  } finally { globalThis.fetch = original; await reset(); }
 });

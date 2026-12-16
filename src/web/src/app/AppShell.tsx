@@ -14,7 +14,6 @@ import { useLockVersion, useSectionItems, useTopics } from "../services/contentH
 import { createNote, saveItemContent, saveItemMeta, setItemForm, softDeleteItem, sweepBlankDrafts } from "../services/contentService";
 import { createNoteForPlace } from "../services/privateSpaceService";
 import { requestSync } from "../services/syncEngine";
-import { bindLocalAccount } from "../services/authService";
 import { isTopicUnlocked, lockIfIdle, touchActivity } from "../services/keyringService";
 import { PrivateSpaceDialog } from "../features/encryption";
 import { SettingsDialog, type SettingsSection } from "../features/settings";
@@ -284,7 +283,6 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
   }, [noteId, userId, layout, openNewNote, openMemoComposer, navigate]);
 
   // FR-VER-7 启动兜底：回收超期空白草稿种子（三道闸在服务内实现）。
-  useEffect(() => { void bindLocalAccount(userId); }, [userId]);
   useEffect(() => { void sweepBlankDrafts(userId); }, [userId]);
   useEffect(() => {
     const refresh = () => { void readAppearance(userId).then((value) => {
