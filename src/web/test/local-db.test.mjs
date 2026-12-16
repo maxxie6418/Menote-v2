@@ -219,3 +219,24 @@ test("表格种子默认一列一排；行里填了内容就不再是种子（FR
   const legacy = { ...seeded, content: { scope: "plain", markdown: seed.replace("\n|  |", "") } };
   assert.equal(content.isDefaultTableSeed(legacy), true);
 });
+
+test("history beyond 200 remains available before view filtering and explicit limits still work", async () => {
+  await resetLocalDb();
+  const built = await build({
+    entryPoints: [fileURLToPath(new URL("../src/db/itemsRepo.ts", import.meta.url))],
+    bundle: true, write: false, format: "esm", platform: "browser",
+  });
+  const repo = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString("base64")}`);
+  for (const type of ["note", "memo"]) {
+    const rows = Array.from({ length: 207 }, (_, i) => ({
+      id: type + i, userId: i === 206 ? "other" : USER, type, createdAt: i, updatedAt: i,
+      pinned: i === 0, deletedAt: i === 205 ? 1 : null,
+    }));
+    await dbModule.localDb.items.bulkPut(rows);
+    const list = type === "note" ? repo.listRecentItems : repo.listMemos;
+    const all = await list(USER);
+    assert.equal(all.length, 205);
+    assert.equal(all.at(-1).id, type + "0");
+    assert.equal((await list(USER, 4)).length, 4);
+  }
+});

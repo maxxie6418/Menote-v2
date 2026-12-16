@@ -1,3 +1,4 @@
+import { useListWindow } from "../../lib/useListWindow";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, FileText, MessageCircle, Pencil, Pin, Repeat2, Star, Trash2 } from "../../icons";
 import type { Item } from "@menote/shared";
@@ -6,12 +7,13 @@ import { MarkdownView } from "../markdown";
 import { setTaskCheckbox } from "../../lib/markdownTasks";
 import { convertMemoToNote, saveItemContent, saveItemMeta, softDeleteItem } from "../../services/contentService";
 import { registerEditorSave } from "../../services/editorSaveService";
-import { useMemoComments } from "../../services/contentHooks";
+import { useMemoCommentCounts } from "../../services/contentHooks";
 import { MemoCommentPanel, MemoQuotePanel } from "./MemoInlineEditors";
 import { MemoImagePreview, type MemoImagePreviewData } from "./MemoImagePreview";
 import { degradeMemoMarkdown, groupByDay, isPlainMemo, memoSourceLabel, memoText, statusLabel } from "./memoView";
 
 interface MemoTimelineProps {
+  selectedId?: string;
   userId: string;
   username: string;
   memos: Item[];
@@ -23,7 +25,9 @@ interface MemoTimelineProps {
 }
 
 /** Memo 时间线（FR-MEMO-1）：默认视图、原位编辑（源文本，保存/失焦渲染）、任务复选框可点。 */
-export function MemoTimeline({ userId, username, memos, allMemos, onDragItem, onOpenSource, onOpenNote, onQuoted }: MemoTimelineProps) {
+export function MemoTimeline({ selectedId, userId, username, memos, allMemos, onDragItem, onOpenSource, onOpenNote, onQuoted }: MemoTimelineProps) {
+  const page = useListWindow(memos, selectedId);
+  const counts = useMemoCommentCounts(userId);
   const [imagePreview, setImagePreview] = useState<MemoImagePreviewData | null>(null);
   if (memos.length === 0) {
     return (
@@ -35,19 +39,21 @@ export function MemoTimeline({ userId, username, memos, allMemos, onDragItem, on
       </div>
     );
   }
-  const groups = groupByDay(memos);
+  const groups = groupByDay(page.rows);
   return (
     <div className="mn-timeline" aria-label="Memo 时间线">
+      {page.before}
       {groups.map((group) => (
         <section className="mn-memo-day" key={group.key} aria-labelledby={`memo-${group.key}`}>
           <h2 className="mn-mgroup" id={`memo-${group.key}`}>{group.label}</h2>
           {group.memos.map((memo) => (
             <MemoTimelineEntry key={memo.id} timestamp={memo.createdAt}>
-              <MemoCard userId={userId} username={username} memo={memo} allMemos={allMemos} onDragItem={onDragItem} onOpenSource={onOpenSource} onOpenNote={onOpenNote} onQuoted={onQuoted} onImagePreview={setImagePreview} />
+              <MemoCard commentCount={counts?.get(memo.id) ?? 0} userId={userId} username={username} memo={memo} allMemos={allMemos} onDragItem={onDragItem} onOpenSource={onOpenSource} onOpenNote={onOpenNote} onQuoted={onQuoted} onImagePreview={setImagePreview} />
             </MemoTimelineEntry>
           ))}
         </section>
       ))}
+      {page.after}
       {imagePreview && <MemoImagePreview image={imagePreview} onClose={() => setImagePreview(null)} />}
     </div>
   );
@@ -63,7 +69,7 @@ export function MemoTimelineEntry({ timestamp, children }: { timestamp: number; 
   );
 }
 
-function MemoCard({ userId, username, memo, allMemos, onDragItem, onOpenSource, onOpenNote, onQuoted, onImagePreview }: { userId: string; username: string; memo: Item; allMemos: Item[]; onDragItem: (event: React.DragEvent, id: string) => void; onOpenSource: (id: string) => void; onOpenNote: (id: string) => void; onQuoted: (item: Item) => void; onImagePreview: (image: MemoImagePreviewData) => void }) {
+function MemoCard({ commentCount, userId, username, memo, allMemos, onDragItem, onOpenSource, onOpenNote, onQuoted, onImagePreview }: { commentCount: number; userId: string; username: string; memo: Item; allMemos: Item[]; onDragItem: (event: React.DragEvent, id: string) => void; onOpenSource: (id: string) => void; onOpenNote: (id: string) => void; onQuoted: (item: Item) => void; onImagePreview: (image: MemoImagePreviewData) => void }) {
   const plain = isPlainMemo(memo);
   const source = memoText(memo);
   // FR-MEMO-9：标签写在正文里。存量条目的标签还没落进正文时，末尾补齐后再展示与编辑。
@@ -73,7 +79,6 @@ function MemoCard({ userId, username, memo, allMemos, onDragItem, onOpenSource, 
   const [panel, setPanel] = useState<"comments" | "quote" | null>(null);
   const [conversion, setConversion] = useState<"idle" | "busy" | "done" | "error">("idle");
   const [createdNoteId, setCreatedNoteId] = useState<string | null>(null);
-  const comments = useMemoComments(userId, memo.id);
   const rendered = degradeMemoMarkdown(body);
   const status = statusLabel(memo.status);
   const originLabel = memoSourceLabel(memo);
@@ -180,9 +185,9 @@ function MemoCard({ userId, username, memo, allMemos, onDragItem, onOpenSource, 
         </span>
         {plain && !editing && (
           <div className="mn-memo-interactions" aria-label="Memo 互动">
-            <button type="button" aria-label={`评论${comments.length ? `，${comments.length} 条` : ""}`} title="评论" aria-expanded={panel === "comments"} onClick={() => setPanel((current) => current === "comments" ? null : "comments")}>
+            <button type="button" aria-label={`评论${commentCount ? `，${commentCount} 条` : ""}`} title="评论" aria-expanded={panel === "comments"} onClick={() => setPanel((current) => current === "comments" ? null : "comments")}>
               <MessageCircle aria-hidden="true" />
-              {comments.length > 0 && <span>{comments.length}</span>}
+              {commentCount > 0 && <span>{commentCount}</span>}
             </button>
             <button type="button" aria-label={memo.starred ? "取消收藏" : "收藏"} title={memo.starred ? "取消收藏" : "收藏"} aria-pressed={memo.starred} onClick={() => void saveItemMeta(userId, memo.id, { starred: !memo.starred })}>
               <Star aria-hidden="true" />

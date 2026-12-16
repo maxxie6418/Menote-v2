@@ -56,7 +56,10 @@ function startOfDay(timestamp: number): number {
 export function groupByDay(memos: Item[], now = Date.now()): Array<{ key: string; label: string; memos: Item[] }> {
   const groups: Array<{ key: string; label: string; memos: Item[] }> = [];
   const index = new Map<number, { key: string; label: string; memos: Item[] }>();
+  const pinned = memos.filter(memo => memo.pinned);
+  if (pinned.length) groups.push({ key: "pinned", label: "置顶", memos: pinned });
   for (const memo of memos) {
+    if (memo.pinned) continue;
     const day = startOfDay(memo.createdAt);
     const existing = index.get(day);
     if (existing) { existing.memos.push(memo); continue; }

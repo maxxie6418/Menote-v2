@@ -63,3 +63,11 @@ test("记录的 Memo 来源区分 Flomo、网页剪藏和 Agent", () => {
   assert.equal(memoSourceLabel({ ...clip, source: "agent" }), "Agent 创建");
   assert.equal(memoSourceLabel(memo("flomo", 1, "正文 #flomo", ["flomo"])), "Flomo 导入");
 });
+
+test("older pinned entries stay reachable exactly once across calendar dates", () => {
+  const a = memo("new", Date.now());
+  const b = { ...memo("old", 1), pinned: true };
+  const groups = groupByDay([a, b]);
+  assert.equal(groups[0].key, "pinned");
+  assert.deepEqual(groups.flatMap(group => group.memos.map(row => row.id)), ["old", "new"]);
+});

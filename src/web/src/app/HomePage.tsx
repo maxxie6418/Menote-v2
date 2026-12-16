@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowUpRight, Clock3, Download, FilePlus2, FileText, Inbox, Paperclip, Search, Table2, Tag } from "../icons";
 import type { Item } from "@menote/shared";
-import { useHomeSnapshot, useLocalSearch, useRecentItems, type BrowseSection } from "../services/contentHooks";
+import { useHomeSnapshot, useLocalSearch, type BrowseSection } from "../services/contentHooks";
 import { alwaysHiddenPrivateTopicIds } from "../services/privateSpaceService";
 import { useMemoCapture } from "../features/memo";
 
@@ -133,15 +133,14 @@ export function HomePage({ userId, username, mobile = false, onCreateNote, onCre
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const hits = useLocalSearch(userId, query);
   const searching = query.trim().length > 0;
   const { items, topics, inboxCount, recentInboxItems } = useHomeSnapshot(userId);
-  const recent = useRecentItems(userId);
+  const hits = useLocalSearch(items, topics, query);
   // 私人空间不进入首页统计、最近文档与搜索。
   const privateIds = alwaysHiddenPrivateTopicIds(topics);
   const visible = (item: Item) => item.topicId === null || !privateIds.has(item.topicId);
   const documents = items.filter((item) => item.type !== "memo" && visible(item));
-  const recentDocuments = recent.filter((item) => item.type !== "memo" && visible(item)).slice(0, 4);
+  const recentDocuments = documents.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 4);
   const visibleHits = hits?.filter((hit) => visible(hit.item));
   const today = new Date(clock).setHours(0, 0, 0, 0);
   const todayMemos = items.filter((item) => item.type === "memo" && item.createdAt >= today && visible(item));

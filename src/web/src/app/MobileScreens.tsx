@@ -1,3 +1,4 @@
+import { useListWindow } from "../lib/useListWindow";
 import { useEffect, useRef, useState } from "react";
 import { Archive, ArrowLeft, ChevronDown, ChevronRight, Clock3, FileText, Folder, Inbox, LockKeyhole, MoreHorizontal, Plus, Search, Settings, Tag, UserRound, X } from "../icons";
 import type { Item } from "@menote/shared";
@@ -32,9 +33,9 @@ export function MobileHome({ userId, onOpenItem, onOpenSection }: {
   userId: string; onOpenItem: (item: Item) => void; onOpenSection: (section: NoteSection) => void;
 }) {
   const [query, setQuery] = useState("");
-  const hits = useLocalSearch(userId, query);
   const searching = query.trim().length > 0;
   const { items, topics } = useHomeSnapshot(userId);
+  const hits = useLocalSearch(items, topics, query);
   const hidden = alwaysHiddenPrivateTopicIds(topics);
   const visible = items.filter((item) => !item.topicId || !hidden.has(item.topicId));
   const favorites = visible.filter((item) => item.starred).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 8);
@@ -91,6 +92,7 @@ function MobileMemoContent({ userId, onLongPress, onOpenMemo, selectedId, initia
   const memos = initialTag ? allMemos.filter((memo) => memo.tags.includes(initialTag)) : allMemos;
   const [tab, setTab] = useState<"all" | "todo" | "gallery">(initialTab);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set(["done"]));
+  const page = useListWindow(memos, selectedId);
   const images = memoImages(memos);
   const counts = { todo: memos.filter((memo) => memo.status === "todo").length, doing: memos.filter((memo) => memo.status === "doing").length, done: memos.filter((memo) => memo.status === "done").length };
 
@@ -115,7 +117,8 @@ function MobileMemoContent({ userId, onLongPress, onOpenMemo, selectedId, initia
       </div>
       {tab === "gallery" ? <div className="m-gallery"><MemoGallery images={images} onOpen={goMemo} /></div>
         : tab === "all" ? <div className="m-stream m-memo-timeline">
-          {memos.length ? groupByDay(memos).map((group) => <section className="mn-memo-day" key={group.key} aria-labelledby={`memo-${group.key}`}>
+          {page.before}
+          {memos.length ? groupByDay(page.rows).map((group) => <section className="mn-memo-day" key={group.key} aria-labelledby={`memo-${group.key}`}>
             <h2 className="mn-mgroup" id={`memo-${group.key}`}>{group.label}</h2>
             {group.memos.map((memo) => (
               <MemoTimelineEntry key={memo.id} timestamp={memo.createdAt}>
@@ -123,6 +126,7 @@ function MobileMemoContent({ userId, onLongPress, onOpenMemo, selectedId, initia
               </MemoTimelineEntry>
             ))}
           </section>) : <p className="m-empty">{initialTag ? `没有带 #${initialTag} 的 Memo。` : "还没有 Memo，点底部记录键随手记下。"}</p>}
+          {page.after}
         </div> : <div className="m-stream m-todos">
           {([ ["todo", "待办"], ["doing", "进行中"], ["done", "已完成"] ] as const).map(([status, label]) => {
             const rows = memos.filter((memo) => memo.status === status);
@@ -173,6 +177,7 @@ export function MobileNotes({ userId, section, selectedId, onSelect, onTopicShee
   const hidden = alwaysHiddenPrivateTopicIds(topics);
   const visible = rows.filter((item) => !item.topicId || !hidden.has(item.topicId));
   const items = filterItems(visible, query);
+  const page = useListWindow(items, selectedId);
   const selected = items.find((item) => item.id === selectedId);
   const title = section.kind === "topic" ? topics.find((topic) => topic.id === section.id)?.name ?? "主题"
     : section.kind === "tag" ? `#${section.tag}` : ({ recent: "最近", inbox: "收件箱", drafts: "草稿箱", starred: "收藏", trash: "回收站" }[section.kind]);
@@ -185,8 +190,10 @@ export function MobileNotes({ userId, section, selectedId, onSelect, onTopicShee
     <header className="m-topbar m-notes-topbar"><button type="button" className="m-ptitle" onClick={onTopicSheet}><span>{title}</span><ChevronDown /></button><span className="grow" />{section.kind === "inbox" && <InboxRefresh userId={userId} mobile />}<button type="button" className="m-icon-btn" aria-label="新建笔记" onClick={onCreate}><Plus /></button></header>
     <label className="m-search"><Search aria-hidden="true" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索当前清单" aria-label="搜索当前清单" /></label>
     <div className="m-list">
-      {items.length ? items.map((item) => <MobileItemRow key={item.id} item={item} timestamp={section.kind === "inbox" ? item.createdAt : item.updatedAt} current={item.id === selectedId} onOpen={() => onSelect(item)} onLongPress={onLongPress} />)
+      {page.before}
+      {items.length ? page.rows.map((item) => <MobileItemRow key={item.id} item={item} timestamp={section.kind === "inbox" ? item.createdAt : item.updatedAt} current={item.id === selectedId} onOpen={() => onSelect(item)} onLongPress={onLongPress} />)
         : <p className="m-empty">{query.trim() ? "没有匹配的内容" : "这个分区还没有笔记。"}</p>}
+      {page.after}
     </div>
   </div>;
 }

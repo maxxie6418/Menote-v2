@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { LayoutMode } from "../lib/layout";
 import { getDensityScale } from "../lib/density";
 import type { BrowseSection } from "../services/contentHooks";
-import { useAllTags, useDrafts, useInbox, useMemoTags } from "../services/contentHooks";
+import { useNavigationSummary } from "../services/contentHooks";
 import { TopicTree } from "../features/tree";
 import { QuickComposer } from "../features/memo";
 import { AccountMenu } from "./AccountMenu";
@@ -73,10 +73,7 @@ export function Sidebar({ userId, account, layout, collapsed, rail, drawerOpen, 
   }, [userId]);
   const sidebarWidthRef = useRef(sidebarWidth);
   sidebarWidthRef.current = sidebarWidth;
-  const inbox = useInbox(userId);
-  const drafts = useDrafts(userId);
-  const tags = useAllTags(userId);
-  const memoTags = useMemoTags(userId);
+  const { inbox = 0, drafts = 0, tags = [], memoTags = new Set<string>() } = useNavigationSummary(userId) ?? {};
 
   return (
     <>
@@ -133,17 +130,17 @@ export function Sidebar({ userId, account, layout, collapsed, rail, drawerOpen, 
           </a>
         </nav>
         <div className="mn-queue" role="group" aria-label="收集入口">
-          <a href="#" title="收件箱" aria-label={`收件箱${inbox.length ? `，${inbox.length} 条` : ""}`} className={isSection(section, "inbox") ? "on hot" : "hot"}
+          <a href="#" title="收件箱" aria-label={`收件箱${inbox ? `，${inbox} 条` : ""}`} className={isSection(section, "inbox") ? "on hot" : "hot"}
             onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "inbox" }); }}>
             <Inbox />
             {!iconOnly && <span>收件箱</span>}
-            {!iconOnly && <span className="mn-count">{inbox.length}</span>}
+            {!iconOnly && <span className="mn-count">{inbox}</span>}
           </a>
-          <a href="#" title="草稿箱" aria-label={`草稿箱${drafts.length ? `，${drafts.length} 条` : ""}`} className={isSection(section, "drafts") ? "on" : ""}
+          <a href="#" title="草稿箱" aria-label={`草稿箱${drafts ? `，${drafts} 条` : ""}`} className={isSection(section, "drafts") ? "on" : ""}
             onClick={(event) => { event.preventDefault(); onSelectSection({ kind: "drafts" }); }}>
             <FileText />
             {!iconOnly && <span>草稿箱</span>}
-            {!iconOnly && <span className="mn-count">{drafts.length}</span>}
+            {!iconOnly && <span className="mn-count">{drafts}</span>}
           </a>
         </div>
         {!iconOnly && <div className="mn-zone" aria-hidden="true" />}

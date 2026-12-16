@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import type { Item, MemoComment, TopicNode } from "@menote/shared";
 import { countAccountItems, isUnfiledItem, listActiveItems, listItemsInSubtree, listMemos, listRecentItems, listTrashedItems, listUnfiled, getItem } from "../db/itemsRepo";
-import { listMemoComments } from "../db/memoCommentsRepo";
+import { listAllMemoComments, listMemoComments } from "../db/memoCommentsRepo";
 import { listSubtreeIds, listTopics } from "../db/topicsRepo";
 import { subscribeLocalChanges } from "../lib/broadcast";
 import { countPendingOutbox } from "../db/outboxRepo";
@@ -58,28 +58,6 @@ export function useTopicItemCounts(userId: string): Record<string, number> {
   }, [userId], Boolean(userId)) ?? {};
 }
 
-export function useNotesInTopic(userId: string, topicId: string): Item[] {
-  return useData(async () => {
-    if (!userId || !topicId) return [];
-    const rows = await listItemsInSubtree(userId, await listSubtreeIds(userId, topicId));
-    rows.sort((a, b) => b.updatedAt - a.updatedAt);
-    return rows;
-  }, [userId, topicId], Boolean(userId && topicId)) ?? [];
-}
-
-export function useInbox(userId: string): Item[] {
-  return useData(() => (userId ? listUnfiled(userId, "external") : undefined), [userId], Boolean(userId)) ?? [];
-}
-
-export function useDrafts(userId: string): Item[] {
-  return useData(() => (userId ? listUnfiled(userId, "manual") : undefined), [userId], Boolean(userId)) ?? [];
-}
-
-/** 最近编辑：全部非删除条目按 updatedAt 倒序（含未归类）。 */
-export function useRecentItems(userId: string): Item[] {
-  return useData(() => (userId ? listRecentItems(userId) : undefined), [userId], Boolean(userId)) ?? [];
-}
-
 const EMPTY_HOME_SNAPSHOT = { items: [], topics: [], inboxCount: 0, recentInboxItems: [] };
 const HOME_INBOX_PREVIEW_SIZE = 4;
 
@@ -114,7 +92,11 @@ export function usePendingOutboxCount(): number {
 }
 
 export function useMemos(userId: string): Item[] {
-  return useData(() => (userId ? listMemos(userId) : undefined), [userId], Boolean(userId)) ?? [];
+  return useData(async () => {
+    if (!userId) return [];
+    const rows = await listMemos(userId);
+    return rows.sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  }, [userId], Boolean(userId)) ?? [];
 }
 
 export function useMemoComments(userId: string, memoId: string): MemoComment[] {
@@ -126,10 +108,6 @@ export function useItem(userId: string, id: string | null): Item | undefined {
     const item = userId && id ? await getItem(userId, id) : undefined;
     return item ? withEffectiveNoteTags(item) : undefined;
   }, [userId, id], Boolean(userId && id));
-}
-
-export function useTrashedItems(userId: string): Item[] {
-  return useData(() => (userId ? listTrashedItems(userId) : undefined), [userId], Boolean(userId)) ?? [];
 }
 
 /** 侧栏导航分区（UI 会话级状态，不含内容）。 */
@@ -146,19 +124,44 @@ function browsableNoteTags(item: Item): string[] {
 }
 
 /** 全部标签（去重，FR-IA-8 标签入口）。 */
-export function useAllTags(userId: string): string[] {
-  return useData(async () => {
-    if (!userId) return [];
-    const [rows, topics] = await Promise.all([
-      listActiveItems(userId),
-      listTopics(userId),
-    ]);
+export function useNavigationSummary(userId: string) {
+  const lock = useLockVersion();
+  const result = useData(async () => {
+    const [rows, topics] = await Promise.all([listActiveItems(userId), listTopics(userId)]);
     const hidden = hiddenPrivateTopicIds(topics);
-    const visible = rows.filter((row) => (row.topicId === null || !hidden.has(row.topicId)) && (row.groupId === null || !hidden.has(row.groupId)));
-    const notes = visible.filter((row) => row.type === "note" && row.content.scope === "plain");
-    const other = visible.filter((row) => row.type !== "note" || row.content.scope !== "plain");
-    return [...new Set([...normalizeNoteTags(notes.flatMap(browsableNoteTags)), ...other.flatMap((row) => row.tags)])].sort((a, b) => a.localeCompare(b));
-  }, [userId], Boolean(userId)) ?? [];
+    const privateIds = alwaysHiddenPrivateTopicIds(topics);
+    const notes: string[] = [];
+    const other: string[] = [];
+    const memoTags = new Set<string>();
+    let inbox = 0, drafts = 0;
+    for (const row of rows) {
+      if ((row.topicId && hidden.has(row.topicId)) || (row.groupId && hidden.has(row.groupId))) continue;
+      if (isUnfiledItem(row, "external")) inbox++;
+      if (isUnfiledItem(row, "manual")) drafts++;
+      if (row.type === "note" && row.content.scope === "plain") notes.push(...browsableNoteTags(row));
+      else other.push(...row.tags);
+      if (row.type === "memo" && row.content.scope === "plain" && (!row.topicId || !privateIds.has(row.topicId))) {
+        for (const tag of row.tags) memoTags.add(tag);
+      }
+    }
+    const tags = [...new Set([...normalizeNoteTags(notes), ...other])].sort((a, b) => a.localeCompare(b));
+    return { tags, memoTags, inbox, drafts, lock, userId };
+  }, [userId, lock], Boolean(userId));
+  return result?.lock === lock && result.userId === userId ? result : undefined;
+}
+
+export function useAllTags(userId: string): string[] {
+  return useNavigationSummary(userId)?.tags ?? [];
+}
+
+export function useMemoCommentCounts(userId: string) {
+  return useData(async () => {
+    const counts = new Map<string, number>();
+    for (const row of await listAllMemoComments(userId)) {
+      if (row.deletedAt === null) counts.set(row.memoId, (counts.get(row.memoId) ?? 0) + 1);
+    }
+    return counts;
+  }, [userId], Boolean(userId));
 }
 
 /** 普通 Memo 时间线可见标签，用于全局标签入口定位到 Memo。 */
@@ -171,50 +174,43 @@ export function useMemoTags(userId: string): Set<string> {
     .flatMap((memo) => memo.tags));
 }
 
-export function useTagItems(userId: string, tag: string): Item[] {
-  return useData(async () => {
-    if (!userId || !tag) return [];
-    const key = noteTagKey(tag);
-    const rows = (await listActiveItems(userId)).filter((row) => row.type !== "memo").map(withEffectiveNoteTags)
-      .filter((row) => row.type === "note" && row.content.scope === "plain"
-        ? browsableNoteTags(row).some((value) => { const normalized = noteTagKey(value); return normalized === key || normalized.startsWith(`${key}/`); })
-        : row.tags.includes(tag));
-    rows.sort((a, b) => b.updatedAt - a.updatedAt);
-    return rows;
-  }, [userId, tag], Boolean(userId && tag)) ?? [];
+async function readSection(userId: string, section: BrowseSection): Promise<Item[]> {
+  switch (section.kind) {
+    case "home": case "memos": return [];
+    case "recent": return listRecentItems(userId);
+    case "inbox": return listUnfiled(userId, "external");
+    case "drafts": return listUnfiled(userId, "manual");
+    case "trash": return listTrashedItems(userId);
+    case "starred": return (await listActiveItems(userId)).filter(row => row.starred).sort((a, b) => b.updatedAt - a.updatedAt);
+    case "topic": return (await listItemsInSubtree(userId, await listSubtreeIds(userId, section.id)))
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+    case "tag": {
+      const tag = section.tag;
+      const key = noteTagKey(tag);
+      return (await listActiveItems(userId)).filter(row => row.type !== "memo").map(withEffectiveNoteTags)
+        .filter(row => row.type === "note" && row.content.scope === "plain"
+          ? browsableNoteTags(row).some(value => {
+            const normalized = noteTagKey(value);
+            return normalized === key || normalized.startsWith(`${key}/`);
+          }) : row.tags.includes(tag))
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+    }
+  }
 }
 
-export function useStarredItems(userId: string): Item[] {
-  return useData(async () => {
-    if (!userId) return [];
-    const { localDb } = await import("../db/localDb");
-    const rows = await localDb.items.where("userId").equals(userId)
-      .filter((row) => row.deletedAt === null && row.starred).toArray();
-    rows.sort((a, b) => b.updatedAt - a.updatedAt);
-    return rows;
-  }, [userId], Boolean(userId)) ?? [];
-}
-
-/** 当前分区的清单数据（Note 类分区）；全部钩子无条件调用（React hooks 规则），按分区取值。 */
+/** 查询结果带分区及锁版本，禁止切换时将旧分区传给批量操作。 */
 export function useSectionItems(userId: string, section: BrowseSection): Item[] | undefined {
-  const topics = useTopics(userId);
-  useLockVersion();
-  const topic = useNotesInTopic(userId, section.kind === "topic" ? section.id : "");
-  const inbox = useInbox(userId);
-  const drafts = useDrafts(userId);
-  const recent = useRecentItems(userId);
-  const tag = useTagItems(userId, section.kind === "tag" ? section.tag : "");
-  const starred = useStarredItems(userId);
-  const trash = useTrashedItems(userId);
-  const hidden = hiddenPrivateTopicIds(topics);
-  const mask = (rows: Item[] | undefined) => rows?.filter((item) => item.topicId === null || !hidden.has(item.topicId));
-  if (section.kind === "topic") return hidden.has(section.id) ? [] : topic;
-  if (section.kind === "inbox") return mask(inbox);
-  if (section.kind === "drafts") return mask(drafts);
-  if (section.kind === "tag") return mask(tag);
-  if (section.kind === "starred") return mask(starred);
-  if (section.kind === "trash") return mask(trash);
-  return mask(recent);
+  const lock = useLockVersion();
+  const key = JSON.stringify([userId, section, lock]);
+  const result = useData(async () => {
+    if (!userId || section.kind === "home" || section.kind === "memos") return { key, rows: [] };
+    const hidden = hiddenPrivateTopicIds(await listTopics(userId));
+    if (section.kind === "topic" && hidden.has(section.id)) return { key, rows: [] };
+    const rows = (await readSection(userId, section)).filter(row =>
+      (!row.topicId || !hidden.has(row.topicId)) && (!row.groupId || !hidden.has(row.groupId)));
+    return { key, rows };
+  }, [key], Boolean(userId));
+  return result?.key === key ? result.rows : undefined;
 }
 
 import { subscribeLockState, getLockVersion } from "./keyringService";
@@ -248,21 +244,16 @@ function useDebounced(value: string, delay = 150): string {
 }
 
 /** 首页与移动首页的全局本地检索。空查询不查库。 */
-export function useLocalSearch(userId: string, query: string): SearchHit[] | undefined {
-  const lockVersion = useLockVersion();
-  const debounced = useDebounced(query, 150);
-  const active = query.trim() ? debounced : "";
-  const pending = query.trim() !== debounced.trim();
-  const hits = useData(async () => {
-    if (!userId || !searchTokens(active).length) return [];
-    const { localDb } = await import("../db/localDb");
-    const { listTopics } = await import("../db/topicsRepo");
-    const [items, topics] = await Promise.all([
-      localDb.items.where("userId").equals(userId).filter((row) => row.deletedAt === null).toArray(),
-      listTopics(userId),
-    ]);
-    return searchLocalItems(items, topics, active);
-  }, [userId, active, lockVersion], Boolean(userId));
+export function useLocalSearch(items: Item[], topics: TopicNode[], query: string): SearchHit[] | undefined {
+  const lock = useLockVersion();
+  const active = useDebounced(query.trim(), 150);
+  const ready = Boolean(active && query.trim() === active);
+  const result = useLiveQuery(async () => {
+    if (!ready || !searchTokens(active).length) return undefined;
+    const hidden = alwaysHiddenPrivateTopicIds(topics);
+    const visible = items.filter(row => (!row.topicId || !hidden.has(row.topicId)) && (!row.groupId || !hidden.has(row.groupId)));
+    return { active, lock, hits: await searchLocalItems(visible, topics, active) };
+  }, [items, topics, active, lock, ready]);
   if (!query.trim()) return [];
-  return pending ? undefined : hits;
+  return ready && result?.active === active && result.lock === lock ? result.hits : undefined;
 }

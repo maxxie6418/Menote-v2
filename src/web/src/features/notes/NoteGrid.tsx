@@ -1,3 +1,4 @@
+import { useListWindow } from "../../lib/useListWindow";
 import { Table2 } from "../../icons";
 import type { Item } from "@menote/shared";
 import { NoteEmptyState } from "./NoteEmptyState";
@@ -16,11 +17,13 @@ interface NoteGridProps {
 
 /** 主题或分组的文章总览（FR-IA-7），点击卡片打开正文。 */
 export function NoteGrid({ items, selectedId, onSelect, emptyTitle, emptyDetail, picking = false, pickedIds, onTogglePicked }: NoteGridProps) {
+  const page = useListWindow(items ?? [], selectedId);
   if (!items) return <div className="mn-empty" role="status" aria-busy="true" />;
   if (items.length === 0) return <NoteEmptyState title={emptyTitle} detail={emptyDetail} />;
   return (
     <div className="mn-notegrid" role="list">
-      {items.map((item) => (
+      {page.before}
+      {page.rows.map((item) => (
         <div key={item.id} className="mn-note-rowline" role="listitem">
         {picking && item.type !== "memo" && (
           <input type="checkbox" className="mn-note-check" checked={pickedIds?.has(item.id) ?? false}
@@ -44,6 +47,7 @@ export function NoteGrid({ items, selectedId, onSelect, emptyTitle, emptyDetail,
         </button>
         </div>
       ))}
+      {page.after}
     </div>
   );
 }

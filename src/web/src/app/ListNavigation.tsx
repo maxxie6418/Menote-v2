@@ -1,5 +1,5 @@
 import { Tag } from "../icons";
-import { useAllTags, useMemoTags, type BrowseSection } from "../services/contentHooks";
+import { useNavigationSummary, type BrowseSection } from "../services/contentHooks";
 import { TopicTree } from "../features/tree";
 import { toggleGlobalTagSection } from "./appRoutes";
 
@@ -13,8 +13,7 @@ interface ListNavigationProps {
 
 /** 书脊布局下沉到笔记清单的主题树与标签导航。 */
 export function ListNavigation(props: ListNavigationProps) {
-  const tags = useAllTags(props.userId);
-  const memoTags = useMemoTags(props.userId);
+  const { tags = [], memoTags = new Set<string>() } = useNavigationSummary(props.userId) ?? {};
   return (
     <nav className="mn-list-navigation" aria-label="主题与标签">
       <TopicTree {...props} />

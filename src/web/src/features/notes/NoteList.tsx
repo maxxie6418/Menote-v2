@@ -1,3 +1,4 @@
+import { useListWindow } from "../../lib/useListWindow";
 import { useState } from "react";
 import { FileText, MessageCircle, Table2 } from "../../icons";
 import type { Item } from "@menote/shared";
@@ -25,11 +26,13 @@ interface NoteListProps {
 /** 清单视图（FR-IA-3 穿透聚合后的扁平列表；行样式自 M1.2 git 历史恢复）。 */
 export function NoteList({ items, selectedId, onSelect, emptyTitle, emptyDetail, showCreatedAt = false, onMove, onToggleStar, onTrash, onAiSummary, picking = false, pickedIds, onTogglePicked }: NoteListProps) {
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; item: Item; trigger: HTMLElement } | null>(null);
+  const page = useListWindow(items ?? [], selectedId);
   if (!items) return <div className="mn-empty" role="status" aria-busy="true" />;
   if (items.length === 0) return <NoteEmptyState title={emptyTitle} detail={emptyDetail} />;
   return (
     <div className="mn-notelist" role="list">
-      {items.map((item) => (
+      {page.before}
+      {page.rows.map((item) => (
         <div key={item.id} className="mn-note-rowline" role="listitem">
         {picking && item.type !== "memo" && (
           <input
@@ -83,6 +86,7 @@ export function NoteList({ items, selectedId, onSelect, emptyTitle, emptyDetail,
         </button>
         </div>
       ))}
+      {page.after}
       {contextMenu && onMove && onToggleStar && onTrash && (
         <NoteContextMenu
           item={contextMenu.item}

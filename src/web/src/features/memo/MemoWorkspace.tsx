@@ -39,14 +39,15 @@ export function MemoWorkspace(props: MemoWorkspaceProps) {
 function MemoWorkspaceContent({ userId, username, layout, initialTag = null, todoOpen, onToggleTodo, selectedMemoId, onSelectMemo, onOpenNote, onBackToNotes }: MemoWorkspaceProps) {
   const allMemos = useMemos(userId);
   const topics = useTopics(userId);
-  const memos = allMemos.filter((memo) => memo.topicId === null || !alwaysHiddenPrivateTopicIds(topics).has(memo.topicId));
+  const hidden = alwaysHiddenPrivateTopicIds(topics);
+  const memos = allMemos.filter((memo) => memo.topicId === null || !hidden.has(memo.topicId));
   const [range, setRange] = useState<MemoRange>("all");
   const [tag, setTag] = useState<string | null>(initialTag);
   const [view, setView] = useState<MemoView>("timeline");
   const [workbarOpen, setWorkbarOpen] = useState(false);
   const workbarRef = useRef<HTMLElement>(null);
   const visible = filterMemos(memos, range, tag);
-  const images = memoImages(visible);
+  const images = view === "gallery" ? memoImages(visible) : [];
   const singlePane = layout === "tablet" || layout === "mobile";
 
   useEffect(() => {
@@ -67,7 +68,7 @@ function MemoWorkspaceContent({ userId, username, layout, initialTag = null, tod
     window.setTimeout(() => {
       document.getElementById(`memo-${selectedMemoId}`)?.scrollIntoView({ block: "center" });
     }, 0);
-  }, [selectedMemoId, memos]);
+  }, [selectedMemoId, visible.some(memo => memo.id === selectedMemoId), view]);
 
   const openMemo = (id: string) => {
     setView("timeline");
@@ -113,6 +114,7 @@ function MemoWorkspaceContent({ userId, username, layout, initialTag = null, tod
               <MemoTimeline
                 userId={userId}
                 username={username}
+                selectedId={selectedMemoId}
                 memos={visible}
                 allMemos={memos}
                 onQuoted={(item) => { setRange("all"); setTag(null); openMemo(item.id); }}

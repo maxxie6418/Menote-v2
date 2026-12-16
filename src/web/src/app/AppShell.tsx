@@ -335,7 +335,7 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
   }, [userId]);
 
   const topics = useTopics(userId);
-  const items = useSectionItems(userId, section);
+  const items = useSectionItems(layout === "mobile" || view === "status" ? "" : userId, section);
   const lockVersion = useLockVersion();
   useEffect(() => {
     if (section.kind !== "topic") return;
