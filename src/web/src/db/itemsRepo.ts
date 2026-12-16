@@ -13,7 +13,17 @@ export async function listUserItems(userId: string): Promise<Item[]> {
 }
 
 export async function listActiveItems(userId: string): Promise<Item[]> {
-  return localDb.items.where("userId").equals(userId).filter((item) => item.deletedAt === null).toArray();
+  // 先用索引批量获取，避免 Dexie.filter 为每条记录调度一次游标回调。
+  return (await listUserItems(userId)).filter(item => item.deletedAt === null);
+}
+
+/** 用已有类型索引排除 Memo。两类查询共享事务，避免转换类型时重复或遗漏。 */
+export async function listActiveDocuments(userId: string): Promise<Item[]> {
+  return localDb.transaction("r", localDb.items, async () => {
+    const [notes, tables] = await Promise.all(["note", "table"].map(type =>
+      localDb.items.where("[userId+type]").equals([userId, type]).toArray()));
+    return notes.concat(tables).filter(item => item.deletedAt === null);
+  });
 }
 
 export async function countAccountItems(userId: string, hiddenTopics: ReadonlySet<string>) {
@@ -52,18 +62,14 @@ export function isUnfiledItem(item: Item, source: "manual" | "external"): boolea
 }
 
 export async function listUnfiled(userId: string, source: "manual" | "external"): Promise<Item[]> {
-  const rows = await localDb.items
-    .where("userId").equals(userId)
-    .filter((row) => isUnfiledItem(row, source))
-    .toArray();
-  return source === "external" ? rows.sort((a, b) => b.createdAt - a.createdAt) : rows;
+  const rows = (await listActiveDocuments(userId)).filter(row => isUnfiledItem(row, source));
+  return rows.sort((a, b) => (source === "external" ? b.createdAt - a.createdAt : 0) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 export async function listMemos(userId: string, limit?: number): Promise<Item[]> {
-  const rows = await localDb.items
-    .where("[userId+type]").equals([userId, "memo"])
-    .filter((row) => row.deletedAt === null)
-    .toArray();
+  const rows = (await localDb.items.where("[userId+type]").equals([userId, "memo"]).toArray())
+    .filter(row => row.deletedAt === null);
   rows.sort((a, b) => b.createdAt - a.createdAt);
   return limit === undefined ? rows : rows.slice(0, limit);
 }
@@ -75,8 +81,7 @@ export async function listTrashedItems(userId: string): Promise<Item[]> {
 
 /** 最近编辑：全部非删除条目按 updatedAt 倒序（含未归类）。 */
 export async function listRecentItems(userId: string, limit?: number): Promise<Item[]> {
-  const rows = await localDb.items.where("userId").equals(userId)
-    .filter((row) => row.deletedAt === null && row.type !== "memo").toArray();
-  rows.sort((a, b) => b.updatedAt - a.updatedAt);
+  const rows = await listActiveDocuments(userId);
+  rows.sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return limit === undefined ? rows : rows.slice(0, limit);
 }

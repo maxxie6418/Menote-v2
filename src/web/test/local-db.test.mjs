@@ -240,3 +240,31 @@ test("history beyond 200 remains available before view filtering and explicit li
     assert.equal((await list(USER, 4)).length, 4);
   }
 });
+
+test("sweeping a blank seed preserves a pending recovery snapshot", async () => {
+  await resetLocalDb();
+  const note = await content.createNote(USER);
+  await dbModule.localDb.recovery.put({ userId: USER, itemId: note.id, scope: "plain", content: "unsaved", updatedAt: Date.now() });
+  assert.equal(await content.sweepBlankDrafts(USER, Date.now() + 365 * 86400000), 0);
+  assert.ok(await dbModule.localDb.items.get(note.id));
+  assert.equal((await dbModule.localDb.recovery.get(note.id)).content, "unsaved");
+});
+
+test("older title matches outrank a full page of body hits without mutating the input", async () => {
+  const built = await build({
+    entryPoints: [fileURLToPath(new URL("../src/services/searchService.ts", import.meta.url))],
+    bundle: true, write: false, format: "esm", platform: "browser",
+  });
+  const search = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString("base64")}`);
+  const rows = Array.from({length: 100}, (_, i) => ({
+    id: String(i), type: "memo", title: i === 0 ? "Key" : "other", createdAt: i, updatedAt: i,
+    deletedAt: null, topicId: null, tags: ["tag"], content: {scope: "plain", markdown: "body key"},
+  }));
+  const hits = await search.searchLocalItems(rows, [], "KEY tag");
+  assert.equal(rows[0].id, "0");
+  assert.equal(hits.length, 50);
+  assert.deepEqual(hits.slice(0, 3).map(hit => hit.item.id), ["0", "99", "98"]);
+  assert.equal(hits.at(-1).item.id, "51");
+  assert.equal(hits[0].titleMatch, true);
+  assert.equal(hits[1].titleMatch, false);
+});

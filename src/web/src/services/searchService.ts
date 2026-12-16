@@ -1,7 +1,7 @@
 import type { Item, TopicNode } from "@menote/shared";
 import { parseEnvelope } from "./encryptionCommandService";
 import { isNoteUnlocked, readPlain } from "./keyringService";
-import { isHiddenPrivateItem } from "./privateSpaceService";
+import { hiddenPrivateTopicIds } from "./privateSpaceService";
 import { effectiveNoteTags, readNoteAliases } from "../lib/noteProperties";
 import { splitFrontmatter } from "../lib/frontmatter";
 
@@ -31,12 +31,12 @@ export function displayTitle(item: Item): string {
   return item.type === "memo" ? "无标题 Memo" : "无标题";
 }
 
-function topicLabel(item: Item, topics: TopicNode[]): string {
+function topicLabel(item: Item, topics: ReadonlyMap<string, TopicNode>): string {
   if (!item.topicId) return "";
-  const topic = topics.find((row) => row.id === item.topicId);
+  const topic = topics.get(item.topicId);
   if (!topic) return "";
   if (topic.isEncSpace) return "私人空间";
-  const parent = topic.parentId ? topics.find((row) => row.id === topic.parentId) : undefined;
+  const parent = topic.parentId ? topics.get(topic.parentId) : undefined;
   return parent ? `${parent.name} ${topic.name}` : topic.name;
 }
 
@@ -83,24 +83,31 @@ function searchableProperties(item: Item): string {
 export async function searchLocalItems(items: Item[], topics: TopicNode[], query: string): Promise<SearchHit[]> {
   const tokens = searchTokens(query);
   if (!tokens.length) return [];
+  const hidden = hiddenPrivateTopicIds(topics);
+  const byId = new Map(topics.map(topic => [topic.id, topic]));
   const hits: SearchHit[] = [];
-  for (const item of items) {
-    if (item.deletedAt !== null || isHiddenPrivateItem(item, topics)) continue;
+  // 先按更新时间查看候选。命中足够的标题后，更旧的记录不能再进入前 50。
+  const candidates = items.filter(item => item.deletedAt === null &&
+    (!item.topicId || !hidden.has(item.topicId)) && (!item.groupId || !hidden.has(item.groupId)))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const bodyHits: SearchHit[] = [];
+  for (const item of candidates) {
     const title = displayTitle(item);
-    const titleBlob = `${title}\n${searchableProperties(item)}\n${topicLabel(item, topics)}`.toLocaleLowerCase();
-    const body = await readableBody(item);
-    const bodyBlob = body.text.toLocaleLowerCase();
-    if (!tokens.every((token) => titleBlob.includes(token) || bodyBlob.includes(token))) continue;
-    const titleMatch = tokens.every((token) => titleBlob.includes(token));
-    const bodyToken = tokens.find((token) => !titleBlob.includes(token) && bodyBlob.includes(token));
-    hits.push({
-      item,
-      title,
-      locked: body.locked,
-      titleMatch,
+    const titleBlob = `${title}\n${searchableProperties(item)}\n${topicLabel(item, byId)}`.toLocaleLowerCase();
+    const bodyToken = tokens.find(token => !titleBlob.includes(token));
+    if (bodyToken && hits.length + bodyHits.length >= RESULT_LIMIT) continue;
+    const body = item.content.scope === "plain"
+      ? { text: item.content.markdown, locked: false }
+      : await readableBody(item);
+    if (bodyToken) {
+      const bodyBlob = body.text.toLocaleLowerCase();
+      if (!tokens.every(token => titleBlob.includes(token) || bodyBlob.includes(token))) continue;
+    }
+    (bodyToken ? bodyHits : hits).push({
+      item, title, locked: body.locked, titleMatch: !bodyToken,
       snippet: body.locked ? "已加密" : bodyToken ? snippetAround(body.text, bodyToken) : (plainText(body.text).slice(0, 80) || "无正文"),
     });
+    if (hits.length === RESULT_LIMIT) break;
   }
-  hits.sort((left, right) => Number(right.titleMatch) - Number(left.titleMatch) || right.item.updatedAt - left.item.updatedAt);
-  return hits.slice(0, RESULT_LIMIT);
+  return hits.concat(bodyHits).slice(0, RESULT_LIMIT);
 }

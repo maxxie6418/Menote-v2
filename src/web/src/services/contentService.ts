@@ -9,7 +9,7 @@ import { FIELDS_KEY, splitFrontmatter, writeDef } from "../lib/frontmatter";
 import { normalizeNoteTags, noteTagsAfterContentEdit, sameNoteTags, writeNoteYamlTags } from "../lib/noteProperties";
 import { findTables, renderTable, replaceTable } from "../lib/gfmTable";
 import { attachmentHashesOf } from "../lib/attachmentRefs";
-import { listItemsInSubtree, listMemos, listTrashedItems, listUnfiled, getItem } from "../db/itemsRepo";
+import { listActiveDocuments, listItemsInSubtree, listMemos, listTrashedItems, listUnfiled, getItem } from "../db/itemsRepo";
 import { getTopic, listSubtreeIds, listTopics } from "../db/topicsRepo";
 import { toOutboxRow } from "../db/outboxRepo";
 import { recordSyncDiagnostic } from "./syncDiagnosticsService";
@@ -425,24 +425,26 @@ export function isConvertibleBlankDraft(item: Item): boolean {
 /** 启动兜底扫描（带宽限期 24h）：①非 create 状态不动（已有真实编辑）；②队列有 create 之外
  *  的待推操作不动；③仍空白才本地回收（连同其 create 操作一并移除，种子永不上传）。 */
 export async function sweepBlankDrafts(userId: string, now = Date.now()): Promise<number> {
-  const seeds = await localDb.items.where("userId").equals(userId)
-    .filter((row) => isBlankDraft(row) && now - row.createdAt > BLANK_SWEEP_MAX_AGE_MS)
-    .toArray();
+  const eligible = (item: Item) => item.userId === userId && item.rev <= 1 && item.metaRev <= 1
+    && now - item.createdAt > BLANK_SWEEP_MAX_AGE_MS && isBlankDraft(item);
+  const ids = (await listActiveDocuments(userId)).filter(eligible).map(row => row.id);
   let swept = 0;
-  for (const seed of seeds) {
-    if (seed.rev > 1 || seed.metaRev > 1) continue;
-    const pending = await localDb.outbox.where("entityId").equals(seed.id).toArray();
-    const hasRealWork = pending.some((row) => {
-      if (row.action !== "upsert") return true;
-      const payloadItem = (row.payload as { item?: Item }).item;
-      return payloadItem?.rev !== 1 || payloadItem.metaRev !== 1;
+  for (const id of ids) {
+    // 扫描后可能已在另一标签页开始编辑。重新读取与删除必须共享同一写事务。
+    const removed = await localDb.transaction("rw", localDb.items, localDb.outbox, localDb.recovery, async () => {
+      const current = await localDb.items.get(id);
+      if (!current || !eligible(current) || await localDb.recovery.get(id)) return false;
+      const pending = await localDb.outbox.where("entityId").equals(id).toArray();
+      if (pending.some(row => {
+        if (row.userId !== userId || row.entity !== "item" || row.action !== "upsert") return true;
+        const payload = (row.payload as { item?: Item }).item;
+        return payload?.rev !== 1 || payload.metaRev !== 1 || !isBlankDraft(payload);
+      })) return false;
+      await localDb.items.delete(id);
+      await localDb.outbox.bulkDelete(pending.map(row => row.seq!).filter(seq => seq !== undefined));
+      return true;
     });
-    if (hasRealWork) continue;
-    await localDb.transaction("rw", localDb.items, localDb.outbox, async () => {
-      await localDb.items.delete(seed.id);
-      await localDb.outbox.bulkDelete(pending.map((row) => row.seq!).filter((seq) => seq !== undefined));
-    });
-    swept += 1;
+    if (removed) swept++;
   }
   if (swept > 0) notifyLocalChange();
   return swept;

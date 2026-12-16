@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import type { Item, MemoComment, TopicNode } from "@menote/shared";
-import { countAccountItems, isUnfiledItem, listActiveItems, listItemsInSubtree, listMemos, listRecentItems, listTrashedItems, listUnfiled, getItem } from "../db/itemsRepo";
+import { countAccountItems, isUnfiledItem, listActiveDocuments, listActiveItems, listItemsInSubtree, listMemos, listRecentItems, listTrashedItems, listUnfiled, getItem } from "../db/itemsRepo";
 import { listAllMemoComments, listMemoComments } from "../db/memoCommentsRepo";
 import { listSubtreeIds, listTopics } from "../db/topicsRepo";
 import { subscribeLocalChanges } from "../lib/broadcast";
@@ -42,20 +42,21 @@ export function useLocalDataSummary(userId: string) {
 
 /** Non-Memo note/table counts for group rows; root topic counts are intentionally not rendered. */
 export function useTopicItemCounts(userId: string): Record<string, number> {
-  return useData(async () => {
-    if (!userId) return {};
-    const { localDb } = await import("../db/localDb");
-    const [items, topics] = await Promise.all([
-      localDb.items.where("userId").equals(userId).filter((item) => item.deletedAt === null && item.type !== "memo").toArray(),
-      listTopics(userId),
-    ]);
+  const lock = useLockVersion();
+  const result = useData(async () => {
+    const topics = await listTopics(userId);
     const hidden = hiddenPrivateTopicIds(topics);
     const counts: Record<string, number> = {};
-    for (const item of items) {
-      if (item.topicId && item.groupId && !hidden.has(item.topicId) && !hidden.has(item.groupId)) counts[item.groupId] = (counts[item.groupId] ?? 0) + 1;
+    if (topics.some(topic => topic.depth === 1 && topic.deletedAt === null && !hidden.has(topic.id))) {
+      for (const item of await listActiveDocuments(userId)) {
+        if (item.topicId && item.groupId && !hidden.has(item.topicId) && !hidden.has(item.groupId)) {
+          counts[item.groupId] = (counts[item.groupId] ?? 0) + 1;
+        }
+      }
     }
-    return counts;
-  }, [userId], Boolean(userId)) ?? {};
+    return { counts, lock, userId };
+  }, [userId, lock], Boolean(userId));
+  return result?.lock === lock && result.userId === userId ? result.counts : {};
 }
 
 const EMPTY_HOME_SNAPSHOT = { items: [], topics: [], inboxCount: 0, recentInboxItems: [] };
