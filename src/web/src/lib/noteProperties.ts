@@ -32,9 +32,23 @@ function yamlTags(values: Record<string, unknown>): string[] | undefined {
 }
 
 export function readNoteAliases(markdown: string): string[] {
-  const values = parseFrontmatterData(markdown);
+  return yamlAliases(parseFrontmatterData(markdown));
+}
+
+function yamlAliases(values: Record<string, unknown>): string[] {
   const aliases = textList(Object.hasOwn(values, "aliases") ? values.aliases : values.alias) ?? [];
   return [...new Set(aliases.map((alias) => alias.trim()).filter(Boolean))];
+}
+
+/** 搜索时只解析一次 YAML，沿用旧标签兼容规则。 */
+export function searchableProperties(item: Item): string {
+  if (item.type !== "note" || item.content.scope !== "plain") return item.tags.join(" ");
+  const values = parseFrontmatterData(item.content.markdown);
+  return [...mergeNoteTags(item.tags, values), ...yamlAliases(values)].join(" ");
+}
+
+function mergeNoteTags(tags: string[], values: Record<string, unknown>): string[] {
+  return normalizeNoteTags([...(yamlTags(values) ?? []), ...tags]);
 }
 
 export function sameNoteTags(left: readonly string[] | undefined, right: readonly string[] | undefined): boolean {
@@ -44,8 +58,7 @@ export function sameNoteTags(left: readonly string[] | undefined, right: readonl
 /** Legacy note labels remain visible until their next explicit label edit. */
 export function effectiveNoteTags(item: Item): string[] {
   if (item.type !== "note" || item.content.scope !== "plain") return item.tags;
-  const yaml = readNoteYamlTags(item.content.markdown);
-  return normalizeNoteTags([...(yaml ?? []), ...item.tags]);
+  return mergeNoteTags(item.tags, parseFrontmatterData(item.content.markdown));
 }
 
 export function withEffectiveNoteTags(item: Item): Item {

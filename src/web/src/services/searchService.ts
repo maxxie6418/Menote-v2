@@ -2,7 +2,7 @@ import type { Item, TopicNode } from "@menote/shared";
 import { parseEnvelope } from "./encryptionCommandService";
 import { isNoteUnlocked, readPlain } from "./keyringService";
 import { hiddenPrivateTopicIds } from "./privateSpaceService";
-import { effectiveNoteTags, readNoteAliases } from "../lib/noteProperties";
+import { searchableProperties } from "../lib/noteProperties";
 import { splitFrontmatter } from "../lib/frontmatter";
 
 /** 本地检索命中（FR-IA-10）。摘要只来自可展示的明文，不缓存正文副本。 */
@@ -25,7 +25,7 @@ export function displayTitle(item: Item): string {
   if (named) return named;
   if (item.content.scope === "plain") {
     const markdown = item.type === "note" ? splitFrontmatter(item.content.markdown).body : item.content.markdown;
-    const line = markdown.split("\n").map((row) => row.trim()).find(Boolean);
+    const line = markdown.match(/^\s*([^\n]+)/)?.[1]?.trim();
     if (line) return line.replace(/^#{1,6}\s*/, "").slice(0, 80);
   }
   return item.type === "memo" ? "无标题 Memo" : "无标题";
@@ -44,9 +44,7 @@ function plainText(markdown: string): string {
   return markdown.replace(/[#>*`_[\]!()]/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function snippetAround(markdown: string, token: string): string {
-  const source = markdown.toLocaleLowerCase();
-  const at = source.indexOf(token);
+function snippetAround(markdown: string, at: number): string {
   const start = at < 0 ? 0 : Math.max(0, at - 24);
   const slice = plainText(markdown.slice(start, start + 96));
   return `${start > 0 ? "…" : ""}${slice}`;
@@ -74,15 +72,12 @@ async function readableBody(item: Item): Promise<{ text: string; locked: boolean
   }
 }
 
-function searchableProperties(item: Item): string {
-  const aliases = item.type === "note" && item.content.scope === "plain" ? readNoteAliases(item.content.markdown) : [];
-  return [...effectiveNoteTags(item), ...aliases].join(" ");
-}
-
 /** 全局检索。多词为“同时包含”。锁定加密条目只匹配标题、标签和主题名（FR-ENC-5）。 */
 export async function searchLocalItems(items: Item[], topics: TopicNode[], query: string): Promise<SearchHit[]> {
   const tokens = searchTokens(query);
   if (!tokens.length) return [];
+  // 中文、数字查询无需为每条正文创建小写副本。
+  const needsCaseFold = tokens.some(token => !/^[\p{Script=Han}0-9]+$/u.test(token));
   const hidden = hiddenPrivateTopicIds(topics);
   const byId = new Map(topics.map(topic => [topic.id, topic]));
   const hits: SearchHit[] = [];
@@ -99,13 +94,15 @@ export async function searchLocalItems(items: Item[], topics: TopicNode[], query
     const body = item.content.scope === "plain"
       ? { text: item.content.markdown, locked: false }
       : await readableBody(item);
+    let at = -1;
     if (bodyToken) {
-      const bodyBlob = body.text.toLocaleLowerCase();
-      if (!tokens.every(token => titleBlob.includes(token) || bodyBlob.includes(token))) continue;
+      const bodyBlob = needsCaseFold ? body.text.toLocaleLowerCase() : body.text;
+      at = bodyBlob.indexOf(bodyToken);
+      if (at < 0 || !tokens.every(token => token === bodyToken || titleBlob.includes(token) || bodyBlob.includes(token))) continue;
     }
     (bodyToken ? bodyHits : hits).push({
       item, title, locked: body.locked, titleMatch: !bodyToken,
-      snippet: body.locked ? "已加密" : bodyToken ? snippetAround(body.text, bodyToken) : (plainText(body.text).slice(0, 80) || "无正文"),
+      snippet: body.locked ? "已加密" : bodyToken ? snippetAround(body.text, at) : (plainText(body.text).slice(0, 80) || "无正文"),
     });
     if (hits.length === RESULT_LIMIT) break;
   }

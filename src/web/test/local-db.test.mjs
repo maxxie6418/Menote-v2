@@ -292,4 +292,15 @@ test("older title matches outrank a full page of body hits without mutating the 
   assert.equal(hits.at(-1).item.id, "51");
   assert.equal(hits[0].titleMatch, true);
   assert.equal(hits[1].titleMatch, false);
+  const note = { ...rows[0], type: "note", title: "", tags: ["旧标签"],
+    content: { scope: "plain", markdown: "---\ntags: [旅行]\naliases: [Mountain]\n---\n\n  # 小记\n旅途记录 123 RED" } };
+  const [alias] = await search.searchLocalItems([note], [], "旧标签 旅行 mountain");
+  assert.equal(alias.title, "小记");
+  assert.equal(alias.titleMatch, true);
+  for (const q of ["旅行 旅途 123", "旅途 red"]) {
+    const [hit] = await search.searchLocalItems([note], [], q);
+    assert.equal(hit.titleMatch, false);
+    assert.match(hit.snippet, /旅途记录/);
+  }
+  assert.deepEqual(await search.searchLocalItems([note], [], "旅途 456"), []);
 });
