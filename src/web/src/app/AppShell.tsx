@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { AuthUser, Item } from "@menote/shared";
 import { alertDialog, confirmDialog } from "../components/ui/ConfirmDialog";
 import { Sidebar } from "./Sidebar";
 import { InboxRefresh } from "../features/sync";
 import { MainLayout } from "./MainLayout";
-import { SystemStatusPage } from "./SystemStatusPage";
 import { MemoWorkspace } from "../features/memo";
 import { NoteDocument, OrganizeDialog, TrashItemPanel } from "../features/notes";
 import { purgeItemsPermanently } from "../services/versionService";
@@ -16,9 +15,8 @@ import { createNoteForPlace } from "../services/privateSpaceService";
 import { requestSync } from "../services/syncEngine";
 import { isTopicUnlocked, lockIfIdle, touchActivity } from "../services/keyringService";
 import { PrivateSpaceDialog } from "../features/encryption";
-import { SettingsDialog, type SettingsSection } from "../features/settings";
+import type { SettingsSection } from "../features/settings";
 import { HomePage } from "./HomePage";
-import { MobileApp } from "./MobileApp";
 import { ListNavigation } from "./ListNavigation";
 import { appRoutePath, parseAppRoute, type AppRoute, type RouteSection } from "./appRoutes";
 import { readAppearance } from "../services/appearanceSettingsService";
@@ -28,6 +26,10 @@ import { BREAKPOINTS, type LayoutMode, type MainView, type MobilePane } from "..
 import { getDensityScale, subscribeDensity } from "../lib/density";
 export type { LayoutMode, MainView, MobilePane };
 export { BREAKPOINTS };
+
+const SettingsDialog = lazy(() => import("../features/settings").then(module => ({ default: module.SettingsDialog })));
+const MobileApp = lazy(() => import("./MobileApp").then(module => ({ default: module.MobileApp })));
+const SystemStatusPage = lazy(() => import("./SystemStatusPage").then(module => ({ default: module.SystemStatusPage })));
 
 function detectLayoutMode(): LayoutMode {
   if (typeof window === "undefined") return "full";
@@ -133,16 +135,24 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
   const [summaryRequest, setSummaryRequest] = useState<{ id: string; token: number } | null>(null);
   const userId = user.id;
   const settingsReturn = useRef<AppRoute>({ kind: "home" });
+  // 同一导航入口同时更新当前分区、文档、窄屏面板及浏览历史。
+  const openSection = useCallback((next: BrowseSection, id: string | null = null, replace = false) => {
+    setView("main");
+    setSection(next);
+    setNoteId(next.kind === "memos" ? null : id);
+    setMobilePane(id && next.kind !== "memos" ? "doc" : "list");
+    setDrawerOpen(false);
+    navigate(sectionRoute(next, id ?? undefined), replace);
+  }, [navigate]);
+  const backToList = () => openSection(section, null, true);
   const moveNote = useCallback((item: Item) => setOrganizingItem(item), []);
   const toggleNoteStar = useCallback((item: Item) =>
     saveItemMeta(userId, item.id, { starred: !item.starred }), [userId]);
   const openAiSummary = useCallback((item: Item) => {
     if (item.type !== "note" || item.content.scope !== "plain") return;
-    setNoteId(item.id);
-    setMobilePane("doc");
-    navigate(sectionRoute(section, item.id));
+    openSection(section, item.id);
     setSummaryRequest({ id: item.id, token: Date.now() });
-  }, [navigate, section]);
+  }, [openSection, section]);
   const trashNote = useCallback(async (item: Item) => {
     if (!await confirmDialog({ title: "移入回收站", message: `将「${item.title}」移入回收站？之后可恢复。` })) return;
     await softDeleteItem(userId, item.id);
@@ -196,27 +206,21 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
     try {
       const created = await createNoteForPlace(userId, place);
       const next = created.section.kind === "topic" ? created.section : { kind: "drafts" as const };
-      setView("main");
-      setSection(next);
-      setNoteId(created.item.id);
-      setMobilePane("doc");
-      setDrawerOpen(false);
-      navigate(sectionRoute(next, created.item.id));
+      openSection(next, created.item.id);
     } catch (cause) {
       if (cause instanceof Error && cause.message === "private_space_locked") setPrivateGate(true);
     }
-  }, [userId, navigate, section]);
+  }, [userId, openSection, section]);
   const openNewTable = useCallback(async () => {
     try {
       const note = await createNote(userId);
       const table = await setItemForm(userId, note.id, "table");
       const next = { kind: "drafts" as const };
-      setView("main"); setSection(next); setNoteId(table.id); setMobilePane("doc"); setDrawerOpen(false);
-      navigate(sectionRoute(next, table.id));
+      openSection(next, table.id);
     } catch {
       void alertDialog({ title: "新建表格失败", message: "请稍后重试。" });
     }
-  }, [userId, navigate]);
+  }, [userId, openSection]);
   const importMarkdown = useCallback(async (files: File[]) => {
     const markdownFiles = files.filter((file) => /\.md$/i.test(file.name));
     if (markdownFiles.length === 0) throw new Error("no_markdown_files");
@@ -228,10 +232,9 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
       imported.push(note);
     }
     const next = { kind: "drafts" as const };
-    setView("main"); setSection(next); setNoteId(imported[0]!.id); setMobilePane("doc"); setDrawerOpen(false);
-    navigate(sectionRoute(next, imported[0]!.id));
+    openSection(next, imported[0]!.id);
     return imported.length;
-  }, [userId, navigate]);
+  }, [userId, openSection]);
   const openMemoComposer = useCallback(() => {
     setCollapsed(false);
     setMemoComposerSignal((value) => value + 1);
@@ -373,11 +376,7 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
       onSelectSection={(next) => {
         setView("main");
         if (next.kind === "memos" && section.kind !== "memos") setNoteReturn({ section: section.kind === "home" ? { kind: "recent" } : section, noteId });
-        setSection(next);
-        if (next.kind !== "memos") setNoteId(null);
-        setMobilePane("list");
-        setDrawerOpen(false);
-        navigate(sectionRoute(next));
+        openSection(next);
       }}
       onCreateNote={openNewNote}
       onLogout={onLogout}
@@ -389,7 +388,7 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
     />
   );
   const settingsDialog = settingsOpen ? (
-    <SettingsDialog
+    <Suspense fallback={null}><SettingsDialog
       key={userId}
       userId={userId}
       section={settingsSection}
@@ -397,7 +396,7 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
       onClose={() => { setSettingsOpen(false); goBack(settingsReturn.current); }}
       onSectionChange={(next) => { setSettingsSection(next); navigate({ kind: "settings", section: next }, true); }}
       onOpenTrash={() => { setSettingsOpen(false); navigate({ kind: "notes", section: { kind: "trash" } }, true); }}
-    />
+    /></Suspense>
   ) : null;
   const privateDialog = privateGate ? (
     <PrivateSpaceDialog
@@ -452,25 +451,12 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
           onCreateTable={openNewTable}
           onImportMarkdown={importMarkdown}
           onOpenItem={(item) => {
-            if (item.type === "memo") {
-              setSection({ kind: "memos" });
-              setNoteId(null);
-              navigate({ kind: "memos", itemId: item.id });
-            } else {
-              setSection({ kind: "recent" });
-              setNoteId(item.id);
-              navigate(sectionRoute({ kind: "recent" }, item.id));
-            }
-            setMobilePane("doc");
-            setDrawerOpen(false);
+            if (item.type === "memo") setNoteReturn({ section: { kind: "recent" }, noteId: null });
+            openSection(item.type === "memo" ? { kind: "memos" } : { kind: "recent" }, item.id);
           }}
           onNavigate={(next) => {
             if (next.kind === "memos") setNoteReturn({ section: { kind: "recent" }, noteId: null });
-            setSection(next);
-            setNoteId(null);
-            setMobilePane("list");
-            setDrawerOpen(false);
-            navigate(sectionRoute(next));
+            openSection(next);
           }}
         />
         {settingsDialog}
@@ -484,7 +470,7 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
       <div className="mn-shell" {...shellProps}>
         {drawerOpen && <div className="mn-overlay" onClick={() => setDrawerOpen(false)} />}
         {sidebar}
-        <MemoWorkspace
+        <Suspense fallback={<main className="mn-main" aria-busy="true" />}><MemoWorkspace
           userId={userId}
           username={user.username}
           layout={layout}
@@ -495,10 +481,10 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
           onSelectMemo={(id) => navigate({ kind: "memos", itemId: id })}
           onOpenNote={(id) => {
             const next = { kind: "recent" as const };
-            setSection(next); setNoteId(id); setMobilePane("doc"); navigate(sectionRoute(next, id));
+            openSection(next, id);
           }}
-          onBackToNotes={() => { setSection(noteReturn.section); setNoteId(noteReturn.noteId); navigate(sectionRoute(noteReturn.section, noteReturn.noteId ?? undefined), true); }}
-        />
+          onBackToNotes={() => openSection(noteReturn.section, noteReturn.noteId, true)}
+        /></Suspense>
         {settingsDialog}
         {privateDialog}
       </div>
@@ -516,7 +502,7 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
           title="回收站"
           items={items}
           selectedNoteId={noteId}
-          onSelectNote={(id) => { setNoteId(id); setMobilePane("doc"); navigate(sectionRoute(section, id ?? undefined)); }}
+          onSelectNote={(id) => { openSection(section, id); }}
           emptyTitle="回收站是空的"
           emptyDetail="移入回收站的内容会出现在这里，可恢复或永久删除。"
           headerExtra={(
@@ -532,11 +518,11 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
             </button>
           )}
           mobilePane={mobilePane}
-          onBackToList={() => { setMobilePane("list"); setNoteId(null); navigate(sectionRoute(section), true); }}
+          onBackToList={backToList}
           onOpenDrawer={() => setDrawerOpen(true)}
-          listNavigation={railMode === "rail" ? <ListNavigation userId={userId} selected={section} onSelect={(next) => { setSection(next); setNoteId(null); navigate(sectionRoute(next)); }} onOpenPrivate={() => setPrivateGate(true)} onDropItem={(itemId, topicId, groupId) => saveItemMeta(userId, itemId, { topicId, groupId })} /> : undefined}
+          listNavigation={railMode === "rail" ? <ListNavigation userId={userId} selected={section} onSelect={(next) => openSection(next)} onOpenPrivate={() => setPrivateGate(true)} onDropItem={(itemId, topicId, groupId) => saveItemMeta(userId, itemId, { topicId, groupId })} /> : undefined}
           document={trashItem ? (
-            <TrashItemPanel key={trashItem.id} userId={userId} item={trashItem} onBack={() => { setMobilePane("list"); setNoteId(null); navigate(sectionRoute(section), true); }} showBack={layout === "tablet"} />
+            <TrashItemPanel key={trashItem.id} userId={userId} item={trashItem} onBack={backToList} showBack={layout === "tablet"} />
           ) : (
             <article className="mn-doc" aria-label="文档区">
               <div className="mn-docbar"><span className="mn-docbar-left"><span className="mn-crumb">回收站</span></span></div>
@@ -579,12 +565,10 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
           const selected = items?.find((item) => item.id === id);
           if (selected?.type === "memo") {
             setNoteReturn({ section, noteId: null });
-            setSection({ kind: "memos" });
-            setNoteId(null);
-            navigate({ kind: "memos", itemId: id });
+            openSection({ kind: "memos" }, id);
             return;
           }
-          setNoteId(id); setMobilePane("doc"); navigate(sectionRoute(section, id ?? undefined));
+          openSection(section, id);
         }}
         onMoveNote={moveNote}
         onCreateNote={section.kind === "topic" ? () => { void openNewNote(); } : undefined}
@@ -596,22 +580,22 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
         emptyTitle={emptyTitle}
         emptyDetail={emptyDetail}
         mobilePane={mobilePane}
-        onBackToList={() => { setMobilePane("list"); setNoteId(null); navigate(sectionRoute(section), true); }}
+        onBackToList={backToList}
         onOpenDrawer={() => setDrawerOpen(true)}
-        listNavigation={railMode === "rail" ? <ListNavigation userId={userId} selected={section} onSelect={(next) => { setSection(next); setNoteId(null); navigate(sectionRoute(next)); }} onOpenPrivate={() => setPrivateGate(true)} onDropItem={(itemId, topicId, groupId) => saveItemMeta(userId, itemId, { topicId, groupId })} /> : undefined}
+        listNavigation={railMode === "rail" ? <ListNavigation userId={userId} selected={section} onSelect={(next) => openSection(next)} onOpenPrivate={() => setPrivateGate(true)} onDropItem={(itemId, topicId, groupId) => saveItemMeta(userId, itemId, { topicId, groupId })} /> : undefined}
         document={noteId ? (
-          <NoteDocument
+          <Suspense fallback={<article className="mn-doc" aria-busy="true" />}><NoteDocument
             key={noteId}
             userId={userId}
             noteId={noteId}
             topics={topics}
-            onBack={() => { setMobilePane("list"); setNoteId(null); navigate(sectionRoute(section), true); }}
+            onBack={backToList}
             showBack={layout === "tablet" || isTopic}
             dockInspector={layout === "full"}
             crumb={title}
             openSummaryToken={summaryRequest?.id === noteId ? summaryRequest.token : undefined}
             onSummaryRequestConsumed={(token) => setSummaryRequest((current) => current?.token === token && current.id === noteId ? null : current)}
-          />
+          /></Suspense>
         ) : (
           <article className="mn-doc" aria-label="文档区">
             <div className="mn-docbar">

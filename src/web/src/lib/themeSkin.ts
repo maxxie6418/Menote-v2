@@ -5,10 +5,10 @@ export type ThemeSkin = "shadcn" | "slate" | "ink";
 
 const STORAGE_KEY = "menote.skin";
 const SKINS: readonly ThemeSkin[] = ["shadcn", "slate", "ink"];
-const DEFAULT_SKIN: ThemeSkin = "shadcn";
+export const DEFAULT_SKIN: ThemeSkin = "shadcn";
 
 /** 兼容旧值：default → slate；paper → ink（并入墨台）；ink/slate 原样；其余回落默认。 */
-function normalizeSkin(raw: string | null): ThemeSkin {
+export function normalizeSkin(raw: unknown): ThemeSkin {
   if (raw === "default") return "slate";
   if (raw === "paper") return "ink";
   return SKINS.includes(raw as ThemeSkin) ? (raw as ThemeSkin) : DEFAULT_SKIN;

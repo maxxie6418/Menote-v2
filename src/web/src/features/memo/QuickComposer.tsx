@@ -18,7 +18,7 @@ export function QuickComposer({ userId, openSignal = 0, expandedByDefault = fals
   const canSubmit = Boolean(value.trim()) && !capture.pending;
   const [tagMenuOpen, setTagMenuOpen] = useState(false);
   const [newTag, setNewTag] = useState("");
-  const allTags = useAllTags(userId);
+  const allTags = useAllTags(tagMenuOpen ? userId : "");
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   // FR-MEMO-9：标签写在正文里，这里显示的是正文解析出的标签。

@@ -436,8 +436,8 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         setSaveState({ kind: "saving" });
-        void flush().then((saved) => {
-          if (saved) {
+        void flush().then(async (saved) => {
+          if (saved && (title === null || await flushTitle(title))) {
             setShortcutAck(true);
             window.setTimeout(() => setShortcutAck(false), 1_500);
           }
@@ -446,7 +446,7 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [flush]);
+  }, [flush, flushTitle, title]);
 
   const changeViewAfterSave = async (changeView: () => void) => {
     if (viewChanging.current || uploading || editorUploading) return;

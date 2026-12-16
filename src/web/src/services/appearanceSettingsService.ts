@@ -6,7 +6,7 @@ import { getThemeMode, setThemeMode, type ThemeMode } from "../lib/theme";
 import { getFontPreference, setFontPreference, type FontPreference } from "../lib/fontPreference";
 import { getDensityPreference, setDensityPreference, type DensityPreference } from "../lib/density";
 import { getMeasurePreference, setMeasurePreference, type MeasurePreference } from "../lib/measurePreference";
-import { getThemeSkin, setThemeSkin, type ThemeSkin } from "../lib/themeSkin";
+import { DEFAULT_SKIN, normalizeSkin, getThemeSkin, setThemeSkin, type ThemeSkin } from "../lib/themeSkin";
 import { getPropsPlacement, getToolbarPlacement, setPropsPlacement, setToolbarPlacement, type PropsPlacement, type ToolbarPlacement } from "../lib/docLayout";
 import { getDocStyle, setDocStyle, type DocStyleVars } from "../lib/docStyle";
 
@@ -38,20 +38,11 @@ export interface AppearanceSettings {
 const SETTING_KEY = "appearance";
 const LEGACY_IMPORTED_KEY = "appearanceLegacyImported";
 const DEFAULT_APPEARANCE: AppearanceSettings = {
-  theme: "system", skin: "shadcn", font: "noto", density: "standard", measure: "auto",
+  theme: "system", skin: DEFAULT_SKIN, font: "noto", density: "standard", measure: "auto",
   propsPos: "top", toolbar: "auto", railMode: "bar", memoWorkbarSide: "left", memoTodoDefault: "open", memoAccessGate: false, docStyle: {}, noteModes: {},
 };
 
 const DENSITY_MODES: readonly DensityPreference[] = ["compact", "standard", "cozy", "spacious"];
-const SKIN_MODES: readonly ThemeSkin[] = ["shadcn", "slate", "ink"];
-
-/** 旧同步值迁移：`"default"` 曾指墨台，素灰转正后统一按新默认（slate）解释；
- *  `"paper"`（柔纸）已并入墨台，按 `"ink"` 落地，避免老账号同步回来落回默认冷灰。 */
-function normalizeSkin(value: unknown): ThemeSkin {
-  if (value === "paper") return "ink";
-  if (value === "default") return "slate";
-  return SKIN_MODES.includes(value as ThemeSkin) ? (value as ThemeSkin) : "shadcn";
-}
 
 function normalizeAppearance(value: Partial<AppearanceSettings>): AppearanceSettings {
   return {

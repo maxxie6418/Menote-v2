@@ -22,8 +22,8 @@ export function useLocalRefresh(enabled = true): number {
 }
 
 function useData<T>(querier: () => Promise<T> | undefined, deps: unknown[], enabled: boolean): T | undefined {
-  const refresh = useLocalRefresh();
-  return useLiveQuery(querier, [...deps, enabled, refresh], undefined);
+  const refresh = useLocalRefresh(enabled);
+  return useLiveQuery(() => enabled ? querier() : undefined, [...deps, enabled, refresh], undefined);
 }
 
 /** 同标签页队列增减也实时刷新，不能只依赖跨标签页广播。 */

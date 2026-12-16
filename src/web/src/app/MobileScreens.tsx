@@ -98,10 +98,12 @@ function MobileMemoContent({ userId, onLongPress, onOpenMemo, selectedId, initia
 
   useEffect(() => setTab(initialTab), [initialTab]);
 
+  const targetVisible = page.rows.some(memo => memo.id === selectedId);
   useEffect(() => {
-    if (!selectedId) return;
-    window.setTimeout(() => document.getElementById(`memo-${selectedId}`)?.scrollIntoView({ block: "center" }), 0);
-  }, [selectedId, memos]);
+    if (selectedId && targetVisible && tab === "all") {
+      document.getElementById(`memo-${selectedId}`)?.scrollIntoView({ block: "center" });
+    }
+  }, [selectedId, targetVisible, tab]);
 
   const goMemo = (id: string) => {
     setTab("all");

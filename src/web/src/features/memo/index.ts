@@ -1,10 +1,11 @@
+import { lazy } from "react";
 export { MemoBar } from "./MemoBar";
 export { MemoAccessGate } from "./MemoAccessGate";
 export { MemoGallery } from "./MemoGallery";
 export { MemoImagePreview } from "./MemoImagePreview";
 export { MemoTimeline, MemoTimelineEntry } from "./MemoTimeline";
 export { MemoWorkbar } from "./MemoWorkbar";
-export { MemoWorkspace } from "./MemoWorkspace";
+export const MemoWorkspace = lazy(() => import("./MemoWorkspace").then(module => ({ default: module.MemoWorkspace })));
 export { QuickComposer } from "./QuickComposer";
 export { MemoCaptureProvider, parseCaptureTags, useMemoCapture } from "./useMemoCapture";
 export { TodoSidePanel } from "./TodoSidePanel";

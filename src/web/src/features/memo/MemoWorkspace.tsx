@@ -65,10 +65,15 @@ function MemoWorkspaceContent({ userId, username, layout, initialTag = null, tod
   useEffect(() => {
     if (!selectedMemoId) return;
     setView("timeline");
-    window.setTimeout(() => {
-      document.getElementById(`memo-${selectedMemoId}`)?.scrollIntoView({ block: "center" });
-    }, 0);
-  }, [selectedMemoId, visible.some(memo => memo.id === selectedMemoId), view]);
+    setTag(null);
+    setRange("all");
+  }, [selectedMemoId]);
+
+  const targetVisible = visible.some(memo => memo.id === selectedMemoId);
+  useEffect(() => {
+    if (!selectedMemoId || !targetVisible || view !== "timeline") return;
+    document.getElementById(`memo-${selectedMemoId}`)?.scrollIntoView({ block: "center" });
+  }, [selectedMemoId, targetVisible, view]);
 
   const openMemo = (id: string) => {
     setView("timeline");

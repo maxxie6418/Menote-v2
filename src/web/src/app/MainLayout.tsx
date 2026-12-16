@@ -116,7 +116,7 @@ export function MainLayout({ layout, title, showCreatedAt, items, selectedNoteId
           {picking && (
             <div className="mn-listpick" role="toolbar" aria-label="批量操作">
               <span>已选 {pickedItems.length}</span>
-              <button type="button" className="mn-textbtn" onClick={() => setPicked(new Set(pickable.map((item) => item.id)))}>全选</button>
+              <button type="button" className="mn-textbtn" onClick={() => setPicked(new Set(pickable.map((item) => item.id)))}>全选（{pickable.length}）</button>
               <button type="button" className="mn-textbtn" disabled={pickedItems.length === 0} onClick={() => onBatchMove?.(pickedItems)}>移动</button>
               <button type="button" className="mn-textbtn" disabled={pickedItems.length === 0} onClick={() => { void Promise.resolve(onBatchTrash?.(pickedItems)).then((done) => { if (done) { setPicked(new Set()); setPicking(false); } }); }}>移入回收站</button>
               <button type="button" className="mn-textbtn" onClick={() => { setPicking(false); setPicked(new Set()); }}>取消</button>
