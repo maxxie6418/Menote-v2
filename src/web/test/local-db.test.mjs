@@ -220,13 +220,38 @@ test("表格种子默认一列一排；行里填了内容就不再是种子（FR
   assert.equal(content.isDefaultTableSeed(legacy), true);
 });
 
-test("history beyond 200 remains available before view filtering and explicit limits still work", async () => {
-  await resetLocalDb();
+async function loadItemsRepo() {
   const built = await build({
     entryPoints: [fileURLToPath(new URL("../src/db/itemsRepo.ts", import.meta.url))],
     bundle: true, write: false, format: "esm", platform: "browser",
   });
-  const repo = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString("base64")}`);
+  return import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString("base64")}`);
+}
+
+test("indexed lists isolate accounts, deduplicate groups and follow deletion and restoration", async () => {
+  await resetLocalDb();
+  const repo = await loadItemsRepo();
+  const base = { userId: USER, topicId: "topic", groupId: "group", deletedAt: null, type: "note" };
+  const rows = [base, { groupId: null, type: "table" }, { type: "memo", topicId: null },
+    { topicId: "other", groupId: null }, { userId: "another" }, { deletedAt: 9 },
+    { deletedAt: 0 }, { deletedAt: 4, userId: "another" }].map((row, i) => ({ ...base, ...row, id: String(i) }));
+  await dbModule.localDb.items.bulkPut(rows);
+  const ids = items => items.map(item => item.id);
+  const tree = () => repo.listItemsInSubtree(USER, ["topic", "group", "group"]);
+  assert.deepEqual(ids(await tree()), ["0", "1", "2"]);
+  assert.deepEqual(await repo.listItemsInSubtree(USER, []), []);
+  assert.deepEqual(await repo.listItemsInSubtree(USER, ["none"]), []);
+  assert.deepEqual(ids(await repo.listActiveNotes(USER)), ["0", "3"]);
+  assert.deepEqual(ids(await repo.listActiveDocuments(USER)).sort(), ["0", "1", "3"]);
+  assert.deepEqual(ids(await repo.listTrashedItems(USER)), ["5", "6"]);
+  await dbModule.localDb.items.update("5", { deletedAt: null });
+  assert.deepEqual(ids(await repo.listTrashedItems(USER)), ["6"]);
+  assert.deepEqual(ids(await tree()), ["0", "1", "2", "5"]);
+});
+
+test("history beyond 200 remains available before view filtering and explicit limits still work", async () => {
+  await resetLocalDb();
+  const repo = await loadItemsRepo();
   for (const type of ["note", "memo"]) {
     const rows = Array.from({ length: 207 }, (_, i) => ({
       id: type + i, userId: i === 206 ? "other" : USER, type, createdAt: i, updatedAt: i,

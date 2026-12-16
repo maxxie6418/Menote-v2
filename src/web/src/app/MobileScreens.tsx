@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Archive, ArrowLeft, ChevronDown, ChevronRight, Clock3, FileText, Folder, Inbox, LockKeyhole, MoreHorizontal, Plus, Search, Settings, Tag, UserRound, X } from "../icons";
 import type { Item } from "@menote/shared";
 import { appendTags } from "@menote/shared";
-import { useHomeSnapshot, useLocalSearch, useLockVersion, useMemos, useMemoTags, usePendingOutboxCount, useSectionItems, useTopics, type BrowseSection } from "../services/contentHooks";
+import { useHomeSnapshot, useLocalSearch, useLockVersion, useMemos, visibleMemoTags, usePendingOutboxCount, useSectionItems, useTopics, type BrowseSection } from "../services/contentHooks";
 import { isTopicUnlocked } from "../services/keyringService";
 import { alwaysHiddenPrivateTopicIds, hiddenPrivateTopicIds } from "../services/privateSpaceService";
 import { filterItems } from "../services/searchService";
@@ -213,7 +213,7 @@ export function MobileMe({ userId, username, role, onSettings, onOpenPrivate, on
   const pending = usePendingOutboxCount();
   const notes = items.filter((item) => item.type !== "memo");
   const memos = items.filter((item) => item.type === "memo");
-  const memoTags = useMemoTags(userId);
+  const memoTags = visibleMemoTags(allItems, topics);
   const attachments = new Set(items.flatMap((item) => item.attachmentHashes)).size;
   const weekStart = Date.now() - 7 * 86_400_000;
   const week = items.filter((item) => item.createdAt >= weekStart).length;
@@ -245,11 +245,13 @@ export function MobileTopicSheet({ userId, selected, onClose, onOpenPrivate, onS
   userId: string; selected: BrowseSection; onClose: () => void; onOpenPrivate: () => void; onSelect: (section: BrowseSection) => void;
 }) {
   useLockVersion();
-  const topics = useTopics(userId).filter((topic) => topic.deletedAt === null);
+  const { items: allItems, topics } = useHomeSnapshot(userId);
   const space = topics.find((topic) => topic.depth === 0 && topic.isEncSpace);
   const roots = topics.filter((topic) => topic.depth === 0 && !topic.isEncSpace).sort((a, b) => a.name.localeCompare(b.name));
-  const allTags = [...new Set(useHomeSnapshot(userId).items.filter((item) => item.type === "memo" || !item.topicId || !alwaysHiddenPrivateTopicIds(topics).has(item.topicId)).flatMap((item) => item.tags))].sort((a, b) => a.localeCompare(b));
-  const memoTags = useMemoTags(userId);
+  const hidden = alwaysHiddenPrivateTopicIds(topics);
+  const allTags = [...new Set(allItems.filter(item =>
+    (!item.topicId || !hidden.has(item.topicId)) && (!item.groupId || !hidden.has(item.groupId))).flatMap(item => item.tags))].sort((a, b) => a.localeCompare(b));
+  const memoTags = visibleMemoTags(allItems, topics);
 
   return <div className="m-sheet-overlay" role="presentation" onClick={onClose}><section className="m-topic-sheet" role="dialog" aria-modal="true" aria-label="主题导航" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => {
     if (event.key === "Escape") { event.stopPropagation(); onClose(); }

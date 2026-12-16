@@ -166,12 +166,11 @@ export function useMemoCommentCounts(userId: string) {
 }
 
 /** 普通 Memo 时间线可见标签，用于全局标签入口定位到 Memo。 */
-export function useMemoTags(userId: string): Set<string> {
-  const memos = useMemos(userId);
-  const topics = useTopics(userId);
+export function visibleMemoTags(items: Item[], topics: TopicNode[]): Set<string> {
   const hidden = alwaysHiddenPrivateTopicIds(topics);
-  return new Set(memos
-    .filter((memo) => memo.content.scope === "plain" && (memo.topicId === null || !hidden.has(memo.topicId)))
+  return new Set(items
+    .filter(memo => memo.type === "memo" && memo.content.scope === "plain" &&
+      (!memo.topicId || !hidden.has(memo.topicId)) && (!memo.groupId || !hidden.has(memo.groupId)))
     .flatMap((memo) => memo.tags));
 }
 
@@ -188,13 +187,13 @@ async function readSection(userId: string, section: BrowseSection): Promise<Item
     case "tag": {
       const tag = section.tag;
       const key = noteTagKey(tag);
-      return (await listActiveItems(userId)).filter(row => row.type !== "memo").map(withEffectiveNoteTags)
+      return (await listActiveDocuments(userId)).map(withEffectiveNoteTags)
         .filter(row => row.type === "note" && row.content.scope === "plain"
           ? browsableNoteTags(row).some(value => {
             const normalized = noteTagKey(value);
             return normalized === key || normalized.startsWith(`${key}/`);
           }) : row.tags.includes(tag))
-        .sort((a, b) => b.updatedAt - a.updatedAt);
+        .sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     }
   }
 }

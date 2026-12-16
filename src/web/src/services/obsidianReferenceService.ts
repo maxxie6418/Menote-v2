@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import type { Item, TopicNode } from "@menote/shared";
-import { getItem, listActiveItems } from "../db/itemsRepo";
+import { getItem, listActiveNotes } from "../db/itemsRepo";
 import { listTopics } from "../db/topicsRepo";
 import { normalizeObsidianName } from "../lib/obsidianMarkdown";
 import { readNoteAliases } from "../lib/noteProperties";
@@ -37,7 +37,7 @@ export function useObsidianReferences(userId: string | undefined, enabled: boole
   const refresh = useLocalRefresh(!!userId && enabled);
   const result = useLiveQuery(async () => {
     if (!userId || !enabled) return undefined;
-    const [items, topics] = await Promise.all([listActiveItems(userId), listTopics(userId)]);
+    const [items, topics] = await Promise.all([listActiveNotes(userId), listTopics(userId)]);
     return { userId, ...buildObsidianReferences(items, topics) };
   }, [userId, enabled, refresh]);
   return enabled && result?.userId === userId ? result ?? EMPTY_REFERENCES : EMPTY_REFERENCES;
