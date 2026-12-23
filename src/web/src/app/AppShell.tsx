@@ -119,8 +119,7 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [section, setSection] = useState<BrowseSection>(() => routeSection(route));
   const [noteId, setNoteId] = useState<string | null>(() => route.kind === "notes" ? route.itemId ?? null : null);
-  const [organizingItem, setOrganizingItem] = useState<Item | null>(null);
-  const [organizingBatch, setOrganizingBatch] = useState<Item[] | null>(null);
+  const [organizing, setOrganizing] = useState<{ items: Item[]; onMoved?: () => void } | null>(null);
   const [noteReturn, setNoteReturn] = useState<{ section: BrowseSection; noteId: string | null }>({ section: { kind: "recent" }, noteId: null });
   const noteReturnRef = useRef(noteReturn);
   noteReturnRef.current = noteReturn;
@@ -145,7 +144,7 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
     navigate(sectionRoute(next, id ?? undefined), replace);
   }, [navigate]);
   const backToList = () => openSection(section, null, true);
-  const moveNote = useCallback((item: Item) => setOrganizingItem(item), []);
+  const moveNote = useCallback((item: Item) => setOrganizing({ items: [item] }), []);
   const toggleNoteStar = useCallback((item: Item) =>
     saveItemMeta(userId, item.id, { starred: !item.starred }), [userId]);
   const openAiSummary = useCallback((item: Item) => {
@@ -163,8 +162,13 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
   }, [userId, noteId, section, navigate]);
   const trashNotes = useCallback(async (batch: Item[]) => {
     if (batch.length === 0) return false;
-    if (!await confirmDialog({ title: "移入回收站", message: `将 ${batch.length} 篇移入回收站？之后可恢复。` })) return false;
-    for (const item of batch) await softDeleteItem(userId, item.id);
+    if (!await confirmDialog({ title: "移入回收站", message: `将 ${batch.length} 篇移入回收站？之后可恢复。`, confirmLabel: "移入回收站", danger: true })) return false;
+    try {
+      for (const item of batch) await softDeleteItem(userId, item.id);
+    } catch (error) {
+      await alertDialog({ title: "未能全部移入回收站", message: error instanceof Error ? error.message : "请稍后重试。" });
+      return false;
+    }
     if (noteId && batch.some((item) => item.id === noteId)) {
       setNoteId(null);
       navigate(sectionRoute(section), true);
@@ -574,8 +578,8 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
         onCreateNote={section.kind === "topic" ? () => { void openNewNote(); } : undefined}
         onToggleStar={toggleNoteStar}
         onTrashNote={trashNote}
-        onBatchMove={setOrganizingBatch}
-        onBatchTrash={(batch) => { void trashNotes(batch); }}
+        onBatchMove={(items, onMoved) => setOrganizing({ items, onMoved })}
+        onBatchTrash={trashNotes}
         onAiSummary={openAiSummary}
         emptyTitle={emptyTitle}
         emptyDetail={emptyDetail}
@@ -610,16 +614,16 @@ export function AppShell({ user, onLogout }: { user: AuthUser; onLogout: () => v
           </article>
         )}
       />
-      {(organizingItem || organizingBatch) && (
+      {organizing && (
         <OrganizeDialog
-          item={(organizingBatch ?? [organizingItem!])[0]!}
-          heading={organizingBatch && organizingBatch.length > 1 ? `移动 ${organizingBatch.length} 篇` : undefined}
+          item={organizing.items[0]!}
+          heading={organizing.items.length > 1 ? `移动 ${organizing.items.length} 篇` : undefined}
           topics={topics}
           allowDelete={false}
-          onDone={() => { setOrganizingItem(null); setOrganizingBatch(null); }}
+          onDone={() => setOrganizing(null)}
           onMove={async (topicId, groupId) => {
-            const batch = organizingBatch ?? (organizingItem ? [organizingItem] : []);
-            for (const item of batch) await saveItemMeta(userId, item.id, { topicId, groupId });
+            for (const item of organizing.items) await saveItemMeta(userId, item.id, { topicId, groupId });
+            organizing.onMoved?.();
           }}
         />
       )}

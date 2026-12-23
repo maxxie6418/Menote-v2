@@ -142,8 +142,7 @@ export function ConfirmDialogHost() {
   return (
     <div className="mn-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) cancel(); }}>
       <section key={current.id} ref={dialogRef} className="mn-dialog" role="dialog" aria-modal="true"
-        aria-label={isPrompt ? "输入" : isAlert ? "提示" : "确认"} aria-labelledby="mn-confirm-title" tabIndex={-1}
-        onKeyDown={(event) => { if (event.key === "Enter" && !isPrompt) { event.preventDefault(); accept(); } }}>
+        aria-label={isPrompt ? "输入" : isAlert ? "提示" : "确认"} aria-labelledby="mn-confirm-title" tabIndex={-1}>
         <header className="mn-dialog-head">
           <h2 className="mn-dialog-title" id="mn-confirm-title">{options.title}</h2>
           <button type="button" className="mn-iconbtn" aria-label="关闭" onClick={cancel}><X /></button>

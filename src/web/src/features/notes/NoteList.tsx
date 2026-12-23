@@ -1,6 +1,6 @@
 import { useListWindow } from "../../lib/useListWindow";
 import { useState } from "react";
-import { FileText, MessageCircle, Table2 } from "../../icons";
+import { Check, FileText, MessageCircle, Table2 } from "../../icons";
 import type { Item } from "@menote/shared";
 import { NoteEmptyState } from "./NoteEmptyState";
 import { formatListTime, noteSnippet } from "./format";
@@ -32,60 +32,58 @@ export function NoteList({ items, selectedId, onSelect, emptyTitle, emptyDetail,
   return (
     <div className="mn-notelist" role="list">
       {page.before}
-      {page.rows.map((item) => (
-        <div key={item.id} className="mn-note-rowline" role="listitem">
-        {picking && item.type !== "memo" && (
-          <input
-            type="checkbox"
-            className="mn-note-check"
-            checked={pickedIds?.has(item.id) ?? false}
-            aria-label={`选择「${item.title ?? "无标题"}」`}
-            onClick={(event) => event.stopPropagation()}
-            onChange={(event) => onTogglePicked?.(item.id, event.nativeEvent instanceof MouseEvent && event.nativeEvent.shiftKey)}
-          />
-        )}
-        <button
-          type="button"
-          draggable={item.type !== "memo" && !picking}
-          className={item.id === selectedId || pickedIds?.has(item.id) ? "mn-note-row on" : "mn-note-row"}
-          aria-haspopup={onMove && onToggleStar && onTrash ? "menu" : undefined}
-          aria-expanded={contextMenu?.item.id === item.id}
-          onClick={(event) => {
-            if (picking && item.type !== "memo") {
-              onTogglePicked?.(item.id, event.shiftKey);
-              return;
-            }
-            onSelect(item.id);
-          }}
-          onDragStart={(event) => {
-            if (item.type === "memo") { event.preventDefault(); return; }
-            event.dataTransfer.effectAllowed = "move";
-            event.dataTransfer.setData("application/x-menote-item", item.id);
-            if (item.content.scope === "private_space") event.dataTransfer.setData("application/x-menote-private-item", item.id);
-          }}
-          onContextMenu={(event) => {
-            if (!onMove || !onToggleStar || !onTrash) return;
-            event.preventDefault();
-            setContextMenu({ x: event.clientX, y: event.clientY, item, trigger: event.currentTarget });
-          }}
-          onKeyDown={(event) => {
-            if (!onMove || !onToggleStar || !onTrash) return;
-            if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
-            event.preventDefault();
-            const bounds = event.currentTarget.getBoundingClientRect();
-            setContextMenu({ x: bounds.left, y: bounds.bottom, item, trigger: event.currentTarget });
-          }}
-        >
-          {item.type === "table"
-            ? <Table2 className="mn-note-row-icon" aria-hidden="true" />
-            : item.type === "memo" ? <MessageCircle className="mn-note-row-icon" aria-hidden="true" />
-              : <FileText className="mn-note-row-icon" aria-hidden="true" />}
-          <span className="mn-note-row-title">{item.title ?? (item.type === "memo" ? noteSnippet(item).slice(0, 36) || "无标题" : "无标题")}</span>
-          <span className="mn-note-row-meta">{formatListTime(showCreatedAt ? item.createdAt : item.updatedAt)}</span>
-          <span className="mn-note-row-desc">{noteSnippet(item) || "（空白）"}</span>
-        </button>
-        </div>
-      ))}
+      {page.rows.map((item) => {
+        const selectable = picking && item.type !== "memo";
+        const checked = selectable && !!pickedIds?.has(item.id);
+        const active = picking ? checked : item.id === selectedId;
+        const RowIcon = item.type === "table" ? Table2 : item.type === "memo" ? MessageCircle : FileText;
+        return (
+          <div key={item.id} className="mn-note-rowline" role="listitem">
+            <button
+              type="button"
+              draggable={item.type !== "memo" && !picking}
+              className={active ? "mn-note-row on" : "mn-note-row"}
+              role={selectable ? "checkbox" : undefined}
+              aria-checked={selectable ? checked : undefined}
+              aria-label={selectable ? `选择「${item.title ?? "无标题"}」` : undefined}
+              aria-haspopup={!selectable && onMove && onToggleStar && onTrash ? "menu" : undefined}
+              aria-expanded={selectable ? undefined : contextMenu?.item.id === item.id}
+              onClick={(event) => {
+                if (selectable) {
+                  onTogglePicked?.(item.id, event.shiftKey);
+                  return;
+                }
+                onSelect(item.id);
+              }}
+              onDragStart={(event) => {
+                if (item.type === "memo") { event.preventDefault(); return; }
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("application/x-menote-item", item.id);
+                if (item.content.scope === "private_space") event.dataTransfer.setData("application/x-menote-private-item", item.id);
+              }}
+              onContextMenu={(event) => {
+                if (!onMove || !onToggleStar || !onTrash) return;
+                event.preventDefault();
+                setContextMenu({ x: event.clientX, y: event.clientY, item, trigger: event.currentTarget });
+              }}
+              onKeyDown={(event) => {
+                if (!onMove || !onToggleStar || !onTrash) return;
+                if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
+                event.preventDefault();
+                const bounds = event.currentTarget.getBoundingClientRect();
+                setContextMenu({ x: bounds.left, y: bounds.bottom, item, trigger: event.currentTarget });
+              }}
+            >
+              {selectable
+                ? <span className="mn-pickbox" aria-hidden="true">{checked && <Check />}</span>
+                : <RowIcon className="mn-note-row-icon" aria-hidden="true" />}
+              <span className="mn-note-row-title">{item.title ?? (item.type === "memo" ? noteSnippet(item).slice(0, 36) || "无标题" : "无标题")}</span>
+              <span className="mn-note-row-meta">{formatListTime(showCreatedAt ? item.createdAt : item.updatedAt)}</span>
+              <span className="mn-note-row-desc">{noteSnippet(item) || "（空白）"}</span>
+            </button>
+          </div>
+        );
+      })}
       {page.after}
       {contextMenu && onMove && onToggleStar && onTrash && (
         <NoteContextMenu

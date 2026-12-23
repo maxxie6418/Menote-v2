@@ -330,7 +330,25 @@
 .mn-note-rowline { display: flex; align-items: stretch; }
 .mn-note-rowline .mn-note-row { flex: 1 1 auto; min-width: var(--app-zero); }
 .mn-note-check { flex: none; align-self: center; margin-left: var(--app-space-10); accent-color: var(--app-accent); }
-.mn-listpick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--app-space-8); padding: var(--app-space-6) var(--app-space-md); border-bottom: var(--app-line) solid var(--app-border-subtle); color: var(--app-fg-muted); font-size: var(--app-size-chip); }
+/* 多选复用原清单栏头和图标列，标题、摘要及搜索框不随模式移动。 */
+.mn-listpick { gap: var(--app-space-4); white-space: nowrap; }
+.mn-listpick button { flex: none; min-height: var(--app-target-min); color: var(--app-fg); }
+.mn-listpick .mn-pick-all { gap: var(--app-space-8); padding-inline: var(--app-zero); }
+.mn-pick-count { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--app-size-nav); font-variant-numeric: tabular-nums; color: var(--app-fg-muted); }
+.mn-listpick .mn-iconbtn svg { width: var(--app-row-icon-col); height: var(--app-row-icon-col); }
+.mn-listpick button:disabled { cursor: default; color: var(--app-fg-subtle); opacity: var(--app-disabled-opacity); background: none; }
+.mn-listpick .mn-pick-trash:enabled:hover { color: var(--app-danger); }
+.mn-listpick .mn-textbtn:last-child { color: var(--app-accent-fg); }
+.mn-pickbox {
+  display: grid; place-items: center; align-self: center; flex: none;
+  width: var(--app-icon-sm); height: var(--app-icon-sm); border: var(--app-line) solid var(--app-fg-faint);
+  border-radius: var(--app-radius-xs); background: var(--app-surface); color: var(--app-accent-text);
+}
+[aria-checked]:not([aria-checked="false"]) > .mn-pickbox { background: var(--app-accent); border-color: var(--app-accent); }
+.mn-pickbox > svg { width: var(--app-full-size); height: var(--app-full-size); stroke-width: calc(var(--app-icon-stroke) * 2); }
+@media (pointer: coarse) {
+  .mn-listpick button { min-width: var(--app-touch-target); min-height: var(--app-touch-target); }
+}
 .mn-note-row { position: relative; display: grid; grid-template-columns: var(--app-row-icon-col) minmax(0, 1fr) auto; gap: var(--app-space-2) var(--app-space-10); align-items: baseline; width: var(--app-full-size); padding: var(--app-space-10) var(--app-space-14); border: var(--app-zero); background: none; color: var(--app-fg); text-align: left; font-family: var(--app-font); cursor: pointer; transition: background var(--app-motion-fast) var(--app-ease); }
 .mn-note-row:not(:last-child)::after { content: ""; position: absolute; left: var(--app-row-line-inset); right: var(--app-space-14); bottom: var(--app-zero); height: var(--app-line); background: var(--app-border-subtle); }
 .mn-note-row:hover { background: var(--app-hover); }
