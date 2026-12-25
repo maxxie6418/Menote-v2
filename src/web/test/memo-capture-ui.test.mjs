@@ -28,6 +28,7 @@ const stubs = {
   ].join("\n"),
 };
 const bundle = await build({
+  loader: { ".css": "text" },
   stdin: {
     contents: [
       'export { createElement, act, StrictMode } from "react";',

@@ -1,18 +1,14 @@
+import { STANDARD_PLUGINS, OBSIDIAN_PLUGINS, KATEX_OPTIONS } from "./markdownPlugins";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from "react";
 import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { findMemoTagRanges } from "@menote/shared";
 import { attachmentUrl } from "../../services/attachmentService";
 import { appRoutePath, itemRoutePath } from "../../app/appRoutes";
 import { perfProbe } from "../../lib/perfProbe";
 import { extractAttachmentRefs, parseAttachmentDestination, type AttachmentRef } from "../../lib/attachmentRefs";
-import { remarkNoteUnderline } from "../../lib/noteUnderline";
-import { normalizeObsidianName, obsidianAnchor, remarkObsidianSyntax } from "../../lib/obsidianMarkdown";
-import { remarkObsidianPreview } from "../../lib/obsidianPreview";
+import { normalizeObsidianName, obsidianAnchor } from "../../lib/obsidianMarkdown";
 import { obsidianNoteTarget, useObsidianTargets } from "../../services/obsidianReferenceService";
-import { remarkTextColorForRender } from "../editor";
 import { UnlockedAttachment } from "../attachments";
 import { ObsidianReference, type ObsidianView } from "./ObsidianReference";
 import {
@@ -38,14 +34,6 @@ interface MarkdownViewProps {
   attachmentItemId?: string;
   obsidian?: ObsidianView;
 }
-
-const STANDARD_PLUGINS: ComponentProps<typeof ReactMarkdown>["remarkPlugins"] = [
-  remarkGfm, remarkTextColorForRender, [remarkNoteUnderline, { preview: true }],
-];
-const OBSIDIAN_PLUGINS: ComponentProps<typeof ReactMarkdown>["remarkPlugins"] = [
-  ...STANDARD_PLUGINS, remarkMath, remarkObsidianSyntax, remarkObsidianPreview,
-];
-const KATEX_OPTIONS = { trust: false, maxExpand: 500, maxSize: 25 };
 
 interface HastNode {
   type: string;

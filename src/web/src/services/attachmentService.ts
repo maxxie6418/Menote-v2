@@ -138,7 +138,7 @@ export async function deleteAttachment(sha256: string): Promise<"deleted" | "pro
   }
 }
 
-function downloadBlob(blob: Blob, filename: string): void {
+export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -147,7 +147,7 @@ function downloadBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 5_000);
 }
 
-function safeFilename(title: string): string {
+export function safeFilename(title: string): string {
   return title.replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 60) || "note";
 }
 

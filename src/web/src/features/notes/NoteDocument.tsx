@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, Clock, Code, Copy, Download, Eye, FileText, ListTree, MessageSquarePlus, MoreHorizontal, Paperclip, Pencil, Shield, Sparkles, Table2, Trash2, FolderInput, Focus, FilePlus2, X, Plus } from "../../icons";
 import type { Item, TopicNode } from "@menote/shared";
 import { NoteEditor, OutlinePanel, type EditorKind } from "../editor";
-import { MarkdownView } from "../markdown";
+import { MarkdownView, exportNoteHtml } from "../markdown";
 import { PropertyPanel } from "../props";
 import { readNoteMarginalia, replaceMarkdownBody, splitFrontmatter, writeNoteMarginalia, writeSummaryProperty } from "../../lib/frontmatter";
 import { readNoteYamlTags, sameNoteTags, writeNoteYamlTags } from "../../lib/noteProperties";
@@ -888,13 +888,14 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
           <div className="mn-dialog" role="dialog" aria-modal="true" aria-label="导出">
             <div className="mn-dialog-head"><p className="mn-dialog-title">导出「{item.title}」</p></div>
             <div className="mn-dialog-body">
+              {!isTableDoc && <p className="mn-auth-hint">HTML 可离线阅读，远程图片保留为链接。单个附件超过 10 MB 或内嵌后总量超过 50 MB 时保留相对路径。</p>}
               {hasAttachmentRefs(item) && (
                 <p className="mn-auth-hint">纯 Markdown 导出时附件引用会断链；zip 导出会随行附件目录。</p>
               )}
               {item.content.scope !== "plain" && (
                 <p className="mn-auth-hint">已加密内容导出须先解锁（C-1：锁定态只能取得密文）。</p>
               )}
-              {exportError && <p className="mn-auth-error" role="alert">有附件无法读取，ZIP 未导出。请检查附件后重试。</p>}
+              {exportError && <p className="mn-auth-error" role="alert">导出失败，请检查附件是否可读取后重试。</p>}
             </div>
             <div className="mn-dialog-actions">
               <button type="button" className="mn-auth-submit" disabled={exportBusy} onClick={async () => {
@@ -907,6 +908,20 @@ export function NoteDocument({ userId, noteId, topics, onBack, showBack, crumb, 
               }}>
                 {exportBusy ? "正在导出…" : "导出 zip（含附件）"}
               </button>
+              {!isTableDoc && <button type="button" className="mn-auth-link" disabled={exportBusy} onClick={async () => {
+                setExportBusy(true);
+                setExportError(false);
+                try {
+                  const current = getMarkdownRef.current?.();
+                  const body = current === undefined ? docSplit.body : editorKind === "source" ? splitFrontmatter(current).body : current;
+                  await exportNoteHtml(title ?? item.title ?? "", body);
+                  setExporting(false);
+                } catch {
+                  setExportError(true);
+                } finally {
+                  setExportBusy(false);
+                }
+              }}>导出 HTML</button>}
               <button type="button" className="mn-auth-link" disabled={exportBusy} onClick={() => {
                 setExportBusy(true);
                 setExportError(false);

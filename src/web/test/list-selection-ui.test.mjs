@@ -14,6 +14,7 @@ globalThis.MessageChannel = class {
   port2 = { postMessage: () => setTimeout(() => this.port1.onmessage?.(), 0) };
 };
 const bundle = await build({
+  loader: { ".css": "text" },
   stdin: {
     contents: `
       export { createElement as h, act, StrictMode } from "react";

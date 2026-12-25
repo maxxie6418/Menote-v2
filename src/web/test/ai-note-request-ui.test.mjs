@@ -19,6 +19,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const resolveDir = fileURLToPath(new URL("..", import.meta.url));
 const bundle = await build({
+  loader: { ".css": "text" },
   stdin: { contents: `export { createElement, act, useState } from "react";
     export { createRoot } from "react-dom/client";
     export { NoteDocument } from "./src/features/notes/NoteDocument";`, resolveDir },
@@ -36,6 +37,37 @@ const { createElement, act, useState, createRoot, NoteDocument } = await import(
 
 const note = { id: "note-b", type: "note", title: "B", tags: [], content: { scope: "plain", markdown: "---\nsummary: 旧概述\n---\n\nB 的正文" },
   createdAt: Date.now(), updatedAt: Date.now(), topicId: null, groupId: null, source: "manual", rev: 1, metaRev: 1 };
+
+test("笔记更多菜单可导出 HTML，正文不包含 YAML 属性", async () => {
+  const root = createRoot(document.getElementById("root"));
+  const anchor = dom.window.HTMLAnchorElement.prototype;
+  const click = anchor.click;
+  const createUrl = URL.createObjectURL;
+  let download, file;
+  try {
+    globalThis.__note = note;
+    globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+    URL.createObjectURL = blob => { file = blob; return "blob:note"; };
+    anchor.click = function () { download = this.download; };
+    await act(async () => root.render(createElement(NoteDocument, {
+      userId: "user", noteId: note.id, topics: [], onBack() {}, showBack: false, crumb: "清单",
+    })));
+    await act(async () => document.querySelector('[aria-label="更多"]').click());
+    for (const label of ["导出", "导出 HTML"]) {
+      await act(async () => [...document.querySelectorAll("button")].find(b => b.textContent === label).click());
+    }
+    assert.equal(download, "B.html");
+    const html = await file.text();
+    assert.match(html, /B 的正文/);
+    assert.doesNotMatch(html, /旧概述/);
+  } finally {
+    await act(async () => root.unmount());
+    URL.createObjectURL = createUrl;
+    anchor.click = click;
+    delete globalThis.getComputedStyle;
+    delete globalThis.__note;
+  }
+});
 
 test("list request waits for the selected note and is consumed before returning to it", async () => {
   const consumed = [];

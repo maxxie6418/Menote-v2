@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, Code, Download, Eye, Lock, Pencil, Shield, ShieldOff, Focus } from "../../icons";
+import { ChevronLeft, Code, Download, FileText, Eye, Lock, Pencil, Shield, ShieldOff, Focus } from "../../icons";
 import { confirmDialog } from "../../components/ui/ConfirmDialog";
 import type { Item } from "@menote/shared";
 import { NoteEditor, type EditorKind } from "../editor";
 import { replaceMarkdownBody, splitFrontmatter } from "../../lib/frontmatter";
-import { MarkdownView } from "../markdown";
+import { MarkdownView, exportNoteHtml } from "../markdown";
 import { TableDocument } from "../table";
 import { useItem, useLockVersion } from "../../services/contentHooks";
 import { degradeTableToNote } from "../../services/contentService";
@@ -261,13 +261,21 @@ export function EncryptedNoteView({ userId, item, crumb, showBack, onBack }: Enc
     }
   };
 
-  const exportZip = async () => {
+  const exportDocument = async (format: "ZIP" | "HTML") => {
     const text = getMarkdownRef.current?.() ?? plain;
     if (text === null) return;
     const confirmed = await confirmDialog({ title: "导出解锁后的笔记",
-      message: "ZIP 内的正文和附件将以明文下载，请妥善保管。", confirmLabel: "导出 ZIP" });
+      message: format + " 内的正文和附件将以明文下载，请妥善保管。", confirmLabel: "导出 " + format });
     if (!confirmed) return;
     setAttachmentAction(null);
+    if (format === "HTML") {
+      try {
+        await exportNoteHtml(item.title ?? "", splitFrontmatter(text).body, item.id);
+      } catch {
+        setAttachmentAction("HTML 导出失败，请确认笔记处于解锁状态且附件可以读取。");
+      }
+      return;
+    }
     const result = await exportUnlockedAttachmentZip(item.id, item.title ?? "", text);
     if (!result.ok) setAttachmentAction("导出失败，请确认笔记处于解锁状态且附件可以读取。");
   };
@@ -291,7 +299,9 @@ export function EncryptedNoteView({ userId, item, crumb, showBack, onBack }: Enc
               <button type="button" className="mn-iconbtn" aria-label="加密旧附件" title="加密旧附件"
                 disabled={!plainFlow || migratingAttachments} onClick={() => void migrateAttachments()}><Shield /></button>
               <button type="button" className="mn-iconbtn" aria-label="导出 ZIP（含附件）" title="导出 ZIP（含附件）"
-                disabled={!plainFlow || migratingAttachments} onClick={() => void exportZip()}><Download /></button>
+                disabled={!plainFlow || migratingAttachments} onClick={() => void exportDocument("ZIP")}><Download /></button>
+              {item.type === "note" && <button type="button" className="mn-iconbtn" aria-label="导出 HTML" title="导出 HTML"
+                disabled={!plainFlow || migratingAttachments} onClick={() => void exportDocument("HTML")}><FileText /></button>}
               <button type="button" className="mn-iconbtn" aria-label="立即锁定" title="锁定（快捷）" onClick={() => { if (inSpace) void lockPrivateSpace(userId); else lockItem(item.id); }}>
                 <Lock />
               </button>
